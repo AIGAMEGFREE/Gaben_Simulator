@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Симулятор Габена: Пар в подвале</title>
+<title>Симулятор Габена: Steam в подвале</title>
 <style>
 :root { --ink: #e8eef4; --muted: #8f9ba6; --blue: #66c0f4; --dark: #171a21; --panel: rgba(23, 26, 33, 0.86); --orange: #ff8a1e; --red: #ff5a4a; --green: #8fe36a; }
 * { box-sizing: border-box; }
@@ -56,6 +56,11 @@ body.cut #bars { display: block; } body.cut #hud { display: none; }
 .glist div { padding: 3px 0; border-bottom: 1px solid #263646; }
 .mail { background: #22364a; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; } .mail p { margin: 6px 0; color: #d0dae4; }
 .salebox { text-align: center; padding: 30px; }
+#inv { position: absolute; left: 50%; bottom: 104px; transform: translateX(-50%); display: flex; gap: 6px; align-items: flex-end; flex-wrap: wrap; justify-content: center; max-width: 70vw; }
+#inv p { width: 100%; text-align: center; margin: 2px 0 0; font-size: 12px; color: #c8d2dc; text-shadow: 0 1px 3px #000; }
+.islot { width: 84px; height: 62px; background: var(--panel); border: 2px solid #3a4654; border-radius: 10px; padding: 3px 5px; font-size: 10px; line-height: 1.15; position: relative; border-bottom: 5px solid var(--c, #555); }
+.islot b { font-size: 18px; display: block; } .islot small { position: absolute; right: 5px; top: 2px; color: var(--muted); } .islot.on { border-color: #ffd75a; transform: translateY(-4px); box-shadow: 0 0 12px rgba(255, 215, 90, 0.5); } .islot.empty { opacity: 0.35; height: 40px; width: 50px; }
+body:not(.cut) #sub { bottom: 150px; }
 
 </style>
 </head>
@@ -66,11 +71,11 @@ body.cut #bars { display: block; } body.cut #hud { display: none; }
   <div class="tmain">
     <p class="kicker">ШУТОЧНЫЙ 3D-СИМУЛЯТОР · СЕРВЕРА · ИГРЫ · МАМА НА ОРБИТЕ</p>
     <h1>СИМУЛЯТОР<br><span>ГАБЕНА</span></h1>
-    <h2>Пар в подвале</h2>
+    <h2>Steam в подвале</h2>
     <p class="lead">Ты — круглый бородатый Габен в очках и шлёпанцах за 99 центов. Ставь сервера в подвале, делай игры за компьютером, отвечай фанатам и копи на яхту. Если у кого-то украли аккаунт — просто попроси маму.</p>
     <div class="tbtns"><button id="btnNew">Новая игра</button><button id="btnCont" hidden>Продолжить</button><button id="btnHelp" class="ghost">Как играть</button><button id="btnCredits" class="ghost">Титры</button><button id="btnSound" class="ghost">Звук: вкл</button></div>
   </div>
-  <p class="tfoot">Пародия, все совпадения шуточные · клавиатура и мышь · прогресс сохраняется сам</p>
+  <p class="tfoot">Пародия, все совпадения шуточные · геймтест: Рамис, Кимима, Антон Балди · клавиатура и мышь · прогресс сохраняется сам</p>
 </section>
 
 <div id="hud" hidden>
@@ -80,7 +85,8 @@ body.cut #bars { display: block; } body.cut #hud { display: none; }
     <div class="lbar"><i id="hLoad"></i><span id="hLoadT"></span></div>
   </div>
   <div class="goal"><div id="hArea" class="area"></div><div id="hGoal"></div><div id="hMail" class="mailb" hidden></div></div>
-  <div class="bl"><div id="hDev" class="dev" hidden><span id="hDevN"></span><div class="pbar"><i id="hDevP"></i></div></div><div id="hStock" hidden></div><div id="hFroz" class="bad" hidden></div></div>
+  <div class="bl"><div id="hDev" class="dev" hidden><span id="hDevN"></span><div class="pbar"><i id="hDevP"></i></div></div><div id="hStock" hidden></div><div id="hFroz" class="bad" hidden></div><div id="hBuff" hidden></div></div>
+  <div id="inv" hidden></div>
   <div id="prompt"></div>
   <div id="toasts"></div>
 </div>
@@ -54881,7 +54887,10 @@ function makeGabe() {
   const lens = new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.25 });
   for (const s of [-1, 1]) { const l = addMesh(head, new THREE.CircleGeometry(0.066, 16), lens, s * 0.1, 0.04, 0.275); l.scale.y = 0.85; }
   const hatAnchor = group(head, 0, 0.22, -0.02);
-  return { root, body, torso, legs, arms, head, mouth, hatAnchor, hat: null, phase: 0, talk: 0 };
+  const carry = group(torso, 0, -0.02, 0.62); // стопка коробок перед животом
+  const pack = group(torso, 0, 0.12, -0.56); pack.visible = false; // рюкзак-переноска
+  box(pack, 0.6, 0.7, 0.3, 0x3a6a3a, 0, 0, -0.08); box(pack, 0.5, 0.25, 0.08, 0x2a5a2a, 0, -0.15, -0.25); for (const s of [-1, 1]) box(pack, 0.06, 0.7, 0.05, 0x222222, s * 0.22, 0.05, 0.1);
+  return { root, body, torso, legs, arms, head, mouth, hatAnchor, carry, pack, hat: null, phase: 0, talk: 0, carrying: 0 };
 }
 // анимация: переваливается при ходьбе, жестикулирует, когда говорит
 function animGabe(m, dt, speed, t) {
@@ -54899,6 +54908,15 @@ function animGabe(m, dt, speed, t) {
   m.arms[0].rotation.x = talk ? -0.4 + Math.sin(t * 4) * 0.5 : moving ? -s * 0.5 : 0;
   m.arms[1].rotation.x = talk ? -0.2 + Math.sin(t * 3.3 + 1) * 0.4 : moving ? s * 0.5 : 0;
   m.head.rotation.x = talk ? Math.sin(t * 5) * 0.06 : 0;
+  if (m.carrying) { for (const a of m.arms) { a.rotation.x = -1.15 + (moving ? Math.sin(m.phase * 2) * 0.05 : 0); } m.arms[0].rotation.z = -0.15; m.arms[1].rotation.z = 0.15; }
+  else { m.arms[0].rotation.z = -0.38; m.arms[1].rotation.z = 0.38; }
+}
+// перестроить стопку коробок в руках: самые тяжёлые снизу, в руках максимум 3, остальное в рюкзаке
+function setCarry(m, inv, sel) {
+  while (m.carry.children.length) m.carry.remove(m.carry.children[0]);
+  const hands = inv.slice(0, 3); let y = -0.25;
+  hands.forEach((t, i) => { const b = makeBox(t); b.position.set(0, y + b.userData.h / 2, b.scale.z / 2 - 0.05); b.rotation.y = (i % 2 ? 0.08 : -0.06); y += b.userData.h; if (i === sel) { const e = box(m.carry, b.scale.x + 0.04, 0.03, b.scale.z + 0.04, 0, 0, y - b.userData.h + 0.01, b.position.z, glowMat(0xffd75a)); e.userData.sel = 1; } m.carry.add(b); });
+  m.carrying = inv.length;
 }
 
 /* ---------- шляпы (каждая даёт доход, как и положено) ---------- */
@@ -54927,7 +54945,7 @@ function makeFan(seed) {
   const h = r.range(0.9, 1.1), shirt = r.pick(SHIRTS), skin = r.pick([0xf1c6a2, 0xd9a47a, 0xa86d48, 0x6e4228]);
   cyl(body, 0.09, 0.09, 0.8 * h, r.pick([0x34466b, 0x222222, 0x6b5a34]), -0.11, 0.4 * h, 0); cyl(body, 0.09, 0.09, 0.8 * h, 0x34466b, 0.11, 0.4 * h, 0);
   cyl(body, 0.24, 0.27, 0.7 * h, shirt, 0, 1.15 * h, 0);
-  if (r() < 0.5) sign(body, r.pick(['λ', 'HL3', '3?', 'ПАР']), 0.3, 0.2, '#fff', null, 0, 1.2 * h, 0.265, 0, 0.7);
+  if (r() < 0.5) sign(body, r.pick(['λ', 'HL3', '3?', 'STEAM']), 0.3, 0.2, '#fff', null, 0, 1.2 * h, 0.265, 0, 0.7);
   const arms = [];
   for (const s of [-1, 1]) { const a = group(body, s * 0.29, 1.42 * h, 0); cyl(a, 0.065, 0.06, 0.6, shirt, 0, -0.28, 0); ball(a, 0.07, skin, 0, -0.6, 0); a.rotation.z = s * 0.15; arms.push(a); }
   const head = group(body, 0, 1.68 * h, 0); ball(head, 0.2, skin, 0, 0, 0);
@@ -55004,7 +55022,7 @@ function makeStars(n = 1500, r = 600) {
 const TIERS = [
   { name: 'Тапко-сервер', desc: 'старый комп соседа, держится на скотче', price: 150, cap: 200, color: 0xd8cfb0 },
   { name: 'Офисная башня', desc: 'чёрная, гудит, пахнет пылью', price: 1500, cap: 2500, color: 0x26292e },
-  { name: 'Стойка ПАР-9000', desc: 'мигает так, что видно с улицы', price: 12000, cap: 25000, color: 0x3a3f47 },
+  { name: 'Стойка Steam-9000', desc: 'мигает так, что видно с улицы', price: 12000, cap: 25000, color: 0x3a3f47 },
   { name: 'Суповое охлаждение', desc: 'охлаждается борщом, не спрашивайте', price: 90000, cap: 250000, color: 0x2e4a3a },
   { name: 'Квантовая пароварка', desc: 'одновременно включена и выключена', price: 600000, cap: 2500000, color: 0x9aa8c8 },
 ];
@@ -55017,7 +55035,7 @@ function makeServer(tier) {
     box(g, 0.45, 0.9, 0.75, c, 0, 0.45, 0); box(g, 0.36, 0.1, 0.02, 0x9a9278, 0, 0.75, 0.38); led(-0.12, 0.6, 0.385); led(-0.04, 0.6, 0.385);
     box(g, 0.3, 0.06, 0.01, 0xc8b870, 0, 0.3, 0.38); // скотч
     const sl = group(g, 0, 0.92, 0); box(sl, 0.19, 0.035, 0.36, 0x2f7fd6, 0, 0, 0); // тапок сверху
-    sign(g, 'ПАР', 0.3, 0.12, '#222', '#f2eedd', 0, 0.45, 0.381);
+    sign(g, 'STEAM', 0.34, 0.12, '#222', '#f2eedd', 0, 0.45, 0.381);
   } else if (tier === 1) {
     box(g, 0.6, 1.3, 0.8, c, 0, 0.65, 0); for (let i = 0; i < 4; i++) box(g, 0.5, 0.02, 0.02, 0x444a52, 0, 0.4 + i * 0.2, 0.41); led(-0.2, 1.15, 0.41); led(-0.12, 1.15, 0.41); led(0.2, 1.15, 0.41);
   } else if (tier === 2 || tier === 3) {
@@ -55049,6 +55067,162 @@ function makeYacht() {
   return g;
 }
 
+/* ---------- коробка с сервером (её носит Габен и курьер оставляет у двери) ---------- */
+const BOX_MAT = {};
+function boxMat(tier) {
+  if (!BOX_MAT[tier]) { const c = '#' + new THREE.Color(TIERS[tier].color).getHexString(); BOX_MAT[tier] = texMat(canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#c8a070'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, h * 0.45, w, h * 0.1); g.fillStyle = c; g.fillRect(8, 10, w - 16, 30); g.fillStyle = '#fff'; g.font = '900 22px system-ui'; g.textAlign = 'center'; g.fillText('STEAM · ' + (tier + 1), w / 2, 33); g.fillStyle = '#5a3a1a'; g.font = '700 16px system-ui'; g.fillText('↑ ВЕРХ ↑', w / 2, h - 18); }, false)); }
+  return BOX_MAT[tier];
+}
+function makeBox(tier) { const s = [0.42, 0.48, 0.55, 0.6, 0.62][tier], m = new THREE.Mesh(GEO.box, boxMat(tier)); m.scale.set(s, s * 0.7, s * 0.85); m.userData.h = s * 0.7; return m; }
+
+/* ---------- робот-стажёр ---------- */
+function makeRobot(i) {
+  const root = group(), body = group(root), col = [0xf2f2f2, 0xffc24a, 0x8fd0ff][i % 3];
+  ball(body, 0.22, 0x333333, 0, 0.22, 0); // колесо-шар
+  cyl(body, 0.26, 0.3, 0.55, col, 0, 0.62, 0, 16);
+  cyl(body, 0.27, 0.27, 0.06, 0x444444, 0, 0.9, 0, 16);
+  sign(body, 'λ', 0.2, 0.2, '#ff8a1e', null, 0, 0.65, 0.29, 0, 0.9);
+  const head = group(body, 0, 1.12, 0);
+  box(head, 0.5, 0.34, 0.36, col, 0, 0, 0); box(head, 0.4, 0.24, 0.02, 0x101418, 0, 0, 0.18);
+  const eyes = []; for (const s of [-1, 1]) eyes.push(box(head, 0.07, 0.07, 0.02, 0, s * 0.09, 0.02, 0.192, glowMat(0x6ad8ff)));
+  cyl(head, 0.012, 0.012, 0.25, 0x888888, 0.12, 0.29, 0, 6); const ant = ball(head, 0.04, 0, 0.12, 0.43, 0, glowMat(0xff4a3a));
+  const arms = [];
+  for (const s of [-1, 1]) { const a = group(body, s * 0.32, 0.8, 0); cyl(a, 0.04, 0.04, 0.4, 0x888888, 0, -0.18, 0, 6); const cl = group(a, 0, -0.4, 0); box(cl, 0.04, 0.1, 0.03, 0x555555, -0.03, -0.04, 0); box(cl, 0.04, 0.1, 0.03, 0x555555, 0.03, -0.04, 0); a.rotation.z = s * 0.2; arms.push(a); }
+  const broom = group(arms[1], 0, -0.4, 0.05); cyl(broom, 0.015, 0.015, 0.9, 0x9a6a3a, 0, -0.1, 0, 6); box(broom, 0.3, 0.08, 0.06, 0xd0a040, 0, -0.55, 0); broom.rotation.x = 0.5;
+  return { root, body, head, eyes, ant, arms, broom };
+}
+
+/* ---------- программист за столом ---------- */
+const CODE_TEX = () => TEX.code || (TEX.code = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#0c1410'; g.fillRect(0, 0, w, h); const r = mkRng(31); for (let y = 6; y < h; y += 9) { let x = 6 + r.int(4) * 8; const n = 1 + r.int(4); for (let k = 0; k < n; k++) { const l = 8 + r.int(30); g.fillStyle = r.pick(['#5aff7a', '#6ad8ff', '#ffd75a', '#ff8a6a', '#c8c8c8']); g.fillRect(x, y, l, 4); x += l + 6; } } }));
+function makeDesk(p, x, z, ry) {
+  const d = group(p, x, 0, z); d.rotation.y = ry;
+  box(d, 1.3, 0.05, 0.7, 0x6a4a30, 0, 0.74, 0); for (const sx of [-0.6, 0.6]) box(d, 0.05, 0.72, 0.65, 0x4a3420, sx, 0.36, 0);
+  box(d, 0.7, 0.42, 0.04, 0x111111, 0, 1.08, 0.22); box(d, 0.06, 0.12, 0.06, 0x222222, 0, 0.82, 0.24);
+  const tex = CODE_TEX(); plane(d, 0.64, 0.36, new THREE.MeshBasicMaterial({ map: tex }), 0, 1.08, 0.198, 0, Math.PI);
+  box(d, 0.5, 0.025, 0.16, 0x2a2a2a, 0, 0.78, -0.05); cyl(d, 0.04, 0.035, 0.1, R.pick([0xffffff, 0xd04040, 0x4060d0]), 0.45, 0.82, 0.05, 10);
+  const ch = group(d, 0, 0, -0.55); box(ch, 0.5, 0.08, 0.5, 0x222a3a, 0, 0.48, 0); box(ch, 0.5, 0.6, 0.08, 0x222a3a, 0, 0.82, -0.25); cyl(ch, 0.03, 0.03, 0.42, 0x555555, 0, 0.24, 0, 6);
+  return d;
+}
+function makeProgrammer(seed) {
+  const r = mkRng(seed * 131 + 7), root = group(), body = group(root);
+  const hoodie = r.pick([0x3a3a46, 0x5a2a2a, 0x2a4a3a, 0x2a3a5a, 0x6a6a6a, 0x8a5a2a]), skin = r.pick([0xf1c6a2, 0xd9a47a, 0xa86d48]);
+  for (const s of [-1, 1]) { const th = cyl(body, 0.08, 0.08, 0.42, 0x2a3048, s * 0.11, 0.52, 0.18, 8); th.rotation.x = Math.PI / 2; cyl(body, 0.07, 0.07, 0.48, 0x2a3048, s * 0.11, 0.26, 0.38, 8); box(body, 0.12, 0.07, 0.22, 0xeeeeee, s * 0.11, 0.035, 0.44); }
+  const torso = group(body, 0, 0.86, 0); cyl(torso, 0.22, 0.26, 0.6, hoodie, 0, 0, 0, 12); ell(torso, 0.24, 0.12, 0.2, hoodie, 0, 0.3, -0.06);
+  const arms = [];
+  for (const s of [-1, 1]) { const a = group(torso, s * 0.27, 0.22, 0); cyl(a, 0.06, 0.055, 0.42, hoodie, 0, -0.2, 0, 8); ball(a, 0.06, skin, 0, -0.42, 0); a.rotation.x = -1.1; a.rotation.z = s * 0.25; arms.push(a); }
+  const head = group(body, 0, 1.38, 0.02); ball(head, 0.19, skin, 0, 0, 0);
+  const hair = r.pick([0x2a1a10, 0x6b4a2a, 0xd8b060, 0x111111, 0x888888]);
+  ell(head, 0.2, 0.12, 0.2, hair, 0, 0.08, -0.03);
+  if (r() < 0.75) ell(head, 0.17, 0.13, 0.12, hair, 0, -0.12, 0.08); // борода, куда без неё
+  for (const s of [-1, 1]) ball(head, 0.022, 0x111111, s * 0.065, 0.03, 0.175);
+  if (r() < 0.5) for (const s of [-1, 1]) torus(head, 0.045, 0.009, 0x111111, s * 0.07, 0.03, 0.19);
+  if (r() < 0.6) { const hp = torus(head, 0.2, 0.02, 0x222222, 0, 0.04, 0, Math.PI); hp.rotation.y = Math.PI / 2; for (const s of [-1, 1]) cyl(head, 0.06, 0.06, 0.05, 0x333333, s * 0.2, 0.0, 0, 10).rotation.z = Math.PI / 2; }
+  return { root, body, torso, arms, head, ph: r() * 6 };
+}
+function bubble(text) {
+  const t = canvasTex(512, 128, (g, W, H) => { g.fillStyle = '#fff'; g.strokeStyle = '#222'; g.lineWidth = 6; g.beginPath(); g.roundRect(6, 6, W - 12, H - 34, 26); g.fill(); g.stroke(); g.beginPath(); g.moveTo(W / 2 - 16, H - 30); g.lineTo(W / 2, H - 6); g.lineTo(W / 2 + 16, H - 30); g.fill(); g.fillStyle = '#111'; g.font = '700 40px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, (H - 28) / 2 + 4, W - 40); }, false);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(1.6, 0.4, 1); s.renderOrder = 11; return s;
+}
+
+/* ---------- предметы для подвала ---------- */
+function makeCoffee() { const g = group(); box(g, 0.6, 0.9, 0.5, 0x2a2a2a, 0, 0.45, 0); box(g, 0.55, 0.3, 0.45, 0x8a8a8a, 0, 1.05, 0); box(g, 0.3, 0.12, 0.05, 0, 0, 0.75, 0.26, glowMat(0x6ad8ff)); cyl(g, 0.06, 0.05, 0.1, 0xffffff, 0, 0.47, 0.18, 10); sign(g, 'КОФЕ', 0.5, 0.14, '#fff', '#5a3a1a', 0, 1.05, 0.231); return g; }
+function makeCola() { const g = group(); box(g, 0.9, 1.9, 0.7, 0xc02020, 0, 0.95, 0); box(g, 0.6, 1.1, 0.02, 0, -0.08, 1.2, 0.36, glowMat(0xfff0d0)); for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) cyl(g, 0.05, 0.05, 0.16, [0xc02020, 0x2a6bdf, 0x3a9a3a][k], -0.3 + k * 0.2, 0.8 + i * 0.26, 0.3, 8); box(g, 0.14, 0.4, 0.04, 0x222222, 0.33, 1.1, 0.36); sign(g, 'STEAM-КОЛА', 0.8, 0.2, '#fff', '#901010', 0, 1.78, 0.36); return g; }
+function makeBag() { const g = group(); cyl(g, 0.01, 0.01, 0.6, 0x333333, 0, 2.7, 0, 4); const b = group(g, 0, 2.4, 0); cyl(b, 0.25, 0.25, 1.1, 0x2d3a2a, 0, -0.6, 0, 14); ball(b, 0.25, 0x2d3a2a, 0, -1.15, 0); ell(b, 0.14, 0.16, 0.05, 0x080808, 0, -0.35, 0.22); for (const s of [-1, 1]) ball(b, 0.025, 0, s * 0.05, -0.33, 0.26, glowMat(0x6bff6b)); g.userData.bag = b; sign(g, 'ВАРИЖКА', 0.5, 0.12, '#fff', '#111', 0, 1.6, 0.26); return g; }
+function makeAquarium() { const g = group(); box(g, 1.0, 0.7, 0.5, 0x3a2a1a, 0, 0.35, 0); const gl = new THREE.MeshLambertMaterial({ color: 0x6ac8ff, transparent: true, opacity: 0.35 }); addMesh(g, GEO.box, gl, 0, 0.98, 0).scale.set(0.95, 0.55, 0.45); box(g, 0.9, 0.06, 0.4, 0xe8d8a0, 0, 0.73, 0); const hc = group(g, 0, 0.82, 0); ell(hc, 0.14, 0.07, 0.14, 0xd8c098, 0, 0, 0); ell(hc, 0.08, 0.03, 0.06, 0xa04040, 0, 0.0, 0.1); for (let i = 0; i < 4; i++) { const l = box(hc, 0.02, 0.1, 0.02, 0xb8a078, Math.cos(i * 1.6 + 0.8) * 0.13, -0.05, Math.sin(i * 1.6 + 0.8) * 0.13); l.rotation.z = 0.4; } g.userData.hc = hc; const L = new THREE.PointLight(0x6ac8ff, 2, 3, 1.5); L.position.set(0, 1.1, 0.3); g.add(L); return g; }
+function makeDisco() { const g = group(); cyl(g, 0.01, 0.01, 0.35, 0x333333, 0, 0.18, 0, 4); const b = addMesh(g, new THREE.IcosahedronGeometry(0.3, 1), new THREE.MeshLambertMaterial({ color: 0xdddddd, emissive: 0x333333, flatShading: true }), 0, -0.15, 0); g.userData.ball = b; const ls = []; for (const c of [0xff3a8a, 0x3aff8a, 0x3a8aff]) { const L = new THREE.PointLight(c, 6, 7, 1.5); g.add(L); ls.push(L); } g.userData.lights = ls; return g; }
+function makeCeilFan() { const g = group(); cyl(g, 0.02, 0.02, 0.3, 0x444444, 0, 0.15, 0, 6); cyl(g, 0.12, 0.12, 0.1, 0xdddddd, 0, 0, 0, 12); const bl = group(g, 0, -0.05, 0); for (let i = 0; i < 4; i++) { const b = box(bl, 0.6, 0.02, 0.14, 0x8a6a4a, 0.35, 0, 0); const h = group(bl); h.add(b); h.rotation.y = i * Math.PI / 2; } g.userData.blades = bl; return g; }
+function makeTanks() { const g = group(); for (let i = 0; i < 3; i++) { cyl(g, 0.16, 0.16, 1.4, 0x5a8ad8, i * 0.38, 0.7, 0, 12); ell(g, 0.16, 0.1, 0.16, 0x5a8ad8, i * 0.38, 1.4, 0); cyl(g, 0.03, 0.03, 0.12, 0x888888, i * 0.38, 1.52, 0, 6); } sign(g, 'N₂', 0.3, 0.2, '#fff', '#2a4a8a', 0, 0.9, 0.165); return g; }
+function makeCharger() { const g = group(); box(g, 0.9, 0.04, 0.9, 0x333333, 0, 0.02, 0); box(g, 0.2, 1.2, 0.2, 0x555555, 0, 0.6, -0.35); box(g, 0.14, 0.1, 0.02, 0, 0, 1.0, -0.24, glowMat(0x5aff7a)); sign(g, 'ЗАРЯДКА', 0.6, 0.14, '#5aff7a', '#111', 0, 1.3, -0.24); for (let i = 0; i < 4; i++) box(g, 0.8, 0.005, 0.05, 0xf3c43a, 0, 0.045, -0.3 + i * 0.2); return g; }
+
+/* ---------- отсылки ---------- */
+// Саня и Антип — герои сериала Leo
+function makeBuddy(o) {
+  const root = group(), body = group(root), h = o.h || 1;
+  for (const s of [-1, 1]) cyl(body, 0.09, 0.09, 0.8 * h, o.pants, s * 0.11, 0.4 * h, 0);
+  for (const s of [-1, 1]) box(body, 0.14, 0.08, 0.26, o.shoes || 0xeeeeee, s * 0.11, 0.04, 0.05);
+  cyl(body, o.wide || 0.24, (o.wide || 0.24) + 0.03, 0.7 * h, o.shirt, 0, 1.15 * h, 0);
+  if (o.logo) sign(body, o.logo, 0.32, 0.2, '#fff', null, 0, 1.2 * h, (o.wide || 0.24) + 0.02, 0, 0.6);
+  const arms = [];
+  for (const s of [-1, 1]) { const a = group(body, s * ((o.wide || 0.24) + 0.05), 1.42 * h, 0); cyl(a, 0.065, 0.06, 0.6, o.shirt, 0, -0.28, 0); ball(a, 0.07, o.skin, 0, -0.6, 0); a.rotation.z = s * 0.15; arms.push(a); }
+  const head = group(body, 0, 1.68 * h, 0); ball(head, 0.2, o.skin, 0, 0, 0);
+  ell(head, 0.21, 0.12, 0.21, o.hair, 0, 0.09, -0.03);
+  if (o.cap) { cyl(head, 0.215, 0.215, 0.1, o.cap, 0, 0.13, 0, 16); box(head, 0.26, 0.02, 0.18, o.cap, 0, 0.09, 0.2); }
+  if (o.beanie) ell(head, 0.215, 0.17, 0.215, o.beanie, 0, 0.12, -0.01);
+  for (const s of [-1, 1]) ball(head, 0.026, 0x111111, s * 0.07, 0.03, 0.18);
+  if (o.freckles) for (const s of [-1, 1]) for (let k = 0; k < 3; k++) ball(head, 0.008, 0xb06040, s * (0.08 + k * 0.02), -0.03 - (k % 2) * 0.015, 0.175);
+  const mouth = ell(head, 0.05, 0.015, 0.02, 0x3a1010, 0, -0.08, 0.18);
+  return { root, body, arms, head, mouth, ph: 0 };
+}
+const makeSanya = () => makeBuddy({ shirt: 0x2a6bdf, pants: 0x2a2a3a, hair: 0x6b4a2a, cap: 0xd02a2a, skin: 0xf1c6a2, logo: 'САНЯ', freckles: true, h: 0.92 });
+const makeAntip = () => makeBuddy({ shirt: 0xff8a1e, pants: 0x3a5a2a, hair: 0x2a1a10, beanie: 0x3a9a3a, skin: 0xe8b890, logo: 'АНТИП', wide: 0.3, h: 1.05 });
+
+// Ждун: ждёт Half-Life 3
+function makeZhdun() {
+  const root = group(), c = 0xd8cbbb;
+  ell(root, 0.55, 0.5, 0.5, c, 0, 0.75, 0); ell(root, 0.45, 0.35, 0.42, c, 0, 1.25, 0.05);
+  const face = group(root, 0, 1.35, 0.32); ell(face, 0.2, 0.32, 0.22, c, 0, -0.12, 0.05); ell(face, 0.09, 0.06, 0.05, 0xb0a090, 0, -0.38, 0.17);
+  for (const s of [-1, 1]) { ell(face, 0.04, 0.012, 0.02, 0x5a4a3a, s * 0.11, 0.06, 0.18); ell(face, 0.06, 0.04, 0.02, 0xc8b8a8, s * 0.11, 0.08, 0.17); }
+  ell(root, 0.35, 0.1, 0.18, c, 0, 0.85, 0.45); // сложенные ручки
+  for (const s of [-1, 1]) ell(root, 0.15, 0.08, 0.25, c, s * 0.25, 0.32, 0.35);
+  return root;
+}
+// Человек в костюме с чемоданом: «Проснитесь и пойте…»
+function makeSuitMan() {
+  const root = group(), body = group(root), suit = 0x2a3550;
+  for (const s of [-1, 1]) { cyl(body, 0.075, 0.07, 0.95, suit, s * 0.1, 0.48, 0); box(body, 0.12, 0.06, 0.24, 0x111111, s * 0.1, 0.03, 0.04); }
+  cyl(body, 0.2, 0.18, 0.75, suit, 0, 1.3, 0); box(body, 0.08, 0.5, 0.02, 0xeeeeee, 0, 1.4, 0.19); box(body, 0.04, 0.4, 0.02, 0x8a1a1a, 0, 1.38, 0.2);
+  for (const s of [-1, 1]) { const a = group(body, s * 0.24, 1.6, 0); cyl(a, 0.055, 0.05, 0.65, suit, 0, -0.3, 0); ball(a, 0.055, 0xd8c0a0, 0, -0.64, 0); a.rotation.z = s * 0.08; if (s > 0) { const br = box(a, 0.4, 0.3, 0.1, 0x3a2414, 0.02, -0.8, 0); ball(a, 0.03, 0xd8b040, 0.02, -0.63, 0); br.userData.case = 1; } }
+  const head = group(body, 0, 1.88, 0); ell(head, 0.15, 0.2, 0.17, 0xd8c0a0, 0, 0, 0); ell(head, 0.16, 0.08, 0.17, 0x3a2a1a, 0, 0.13, -0.02);
+  for (const s of [-1, 1]) ball(head, 0.02, 0x2a4a2a, s * 0.055, 0.03, 0.15);
+  return { root, body, head };
+}
+// супер-костюм Габена: плащ, маска, буква на груди
+function addSuit(m) {
+  const s = group(m.torso), cape = group(s, 0, 0.55, -0.45); cape.rotation.x = 0.5;
+  box(cape, 1.0, 1.25, 0.03, 0xc81e2a, 0, -0.62, -0.05); box(cape, 0.7, 0.08, 0.1, 0xa01820, 0, 0, 0);
+  const em = group(s, 0, 0.12, 0.612); cyl(em, 0.17, 0.17, 0.02, 0xf3c43a, 0, 0, 0, 20).rotation.x = Math.PI / 2; sign(em, 'Г', 0.24, 0.24, '#c81e2a', null, 0, 0, 0.012, 0, 0.95);
+  const mask = box(m.head, 0.5, 0.09, 0.1, 0x111111, 0, 0.045, 0.22); mask.visible = false;
+  s.visible = false; m.suit = { g: s, cape, mask };
+}
+function setSuit(m, on) { if (!m.suit) addSuit(m); m.suit.g.visible = on; m.suit.mask.visible = on; m.suitOn = on; }
+function makeWardrobe() { const g = group(); box(g, 0.7, 2.2, 1.4, 0x7a5232, 0, 1.1, 0); for (const s of [-1, 1]) { box(g, 0.02, 2.0, 0.66, 0x8a6242, 0.36, 1.1, s * 0.34); ball(g, 0.03, 0xd8b040, 0.38, 1.1, s * 0.06); } box(g, 0.75, 0.08, 1.45, 0x5a3a22, 0, 2.24, 0); sign(g, 'НЕ ОТКРЫВАТЬ\n(костюм)', 0.5, 0.22, '#222', '#f3e8c0', 0.375, 1.75, -0.34, Math.PI / 2, 0.36); return g; }
+function makeTV() { const g = group(); box(g, 0.5, 0.55, 1.2, 0x3a2a1a, 0, 0.275, 0); box(g, 0.12, 0.8, 1.4, 0x111111, 0, 1.0, 0); const tex = canvasTex(512, 300, () => {}, false); plane(g, 1.26, 0.7, new THREE.MeshBasicMaterial({ map: tex }), 0.065, 1.0, 0, 0, Math.PI / 2); g.userData.tex = tex; return g; }
+function makeCrowbar() { const g = group(); const b = cyl(g, 0.025, 0.025, 1.0, 0xc8302a, 0, 0, 0, 8); b.rotation.z = 0.3; const h = cyl(g, 0.025, 0.025, 0.18, 0xc8302a, 0.2, -0.47, 0, 8); h.rotation.z = 1.3; return g; }
+
+/* ---------- геймтестеры: Рамис, Кимима, Антон Балди (сидят на диване с геймпадами) ---------- */
+const TESTERS = [
+  { id: 'ramis', name: 'Рамис', shirt: 0x7a3ab8, pants: 0xc81e2a, shoes: 0x2a2a2a, skin: 0xe8b890, hair: 'curls', hairC: 0x111111, glasses: true, tie: 0xd0202a, collar: true,
+    lines: ['Нашёл баг: если прыгнуть в углу, Габен улетает к маме на орбиту.', 'Галстук — для серьёзного тестирования.', 'Записал 47 багов. 46 из них — фичи.', '10 из 10. Но шрифты поправьте.', 'Очки помогают видеть пиксели.'] },
+  { id: 'kimima', name: 'Кимима', shirt: 0xd0245e, pants: 0xff8a1e, shoes: 0xffd83a, skin: 0xf1c6a2, hair: 'spiky', hairC: 0xe0202a, slippers: true,
+    lines: ['Прошёл игру за 4 минуты. Спидран!', 'Мои волосы — не баг, это стиль.', 'Можно ещё одну катку?', 'Жёлтые тапки — на удачу в тестах.', 'Я нажал все кнопки сразу. Ничего не сломалось. Почти.'] },
+  { id: 'anton', name: 'Антон Балди', shirt: 0xf2f2f2, pants: 0xf2f2f2, shoes: 0xdddddd, skin: 0xf1c6a2, hair: 'cap', hairC: 0x6b4a2a, cap: 0x2fa04a, hoodie: true,
+    lines: ['Ты прошёл? Ну ладно… ПОЧТИ хорошо.', 'Кепка помогает находить баги.', 'Нашёл секретную комнату. Не скажу где.', 'Белая кофта — чтобы баги на ней было видно.', 'Оценку ставлю честно: как в школе.'] },
+];
+function makeTester(o) {
+  const root = group(), body = group(root);
+  for (const s of [-1, 1]) {
+    const th = cyl(body, 0.085, 0.085, 0.42, o.pants, s * 0.11, 0.52, 0.18, 8); th.rotation.x = Math.PI / 2;
+    cyl(body, 0.075, 0.075, 0.48, o.pants, s * 0.11, 0.27, 0.38, 8);
+    if (o.slippers) { box(body, 0.13, 0.04, 0.26, o.shoes, s * 0.11, 0.02, 0.45); box(body, 0.13, 0.03, 0.06, o.shoes, s * 0.11, 0.06, 0.4); ell(body, 0.06, 0.035, 0.1, o.skin, s * 0.11, 0.05, 0.47); }
+    else box(body, 0.13, 0.08, 0.24, o.shoes, s * 0.11, 0.04, 0.44);
+  }
+  const torso = group(body, 0, 0.86, 0); cyl(torso, 0.21, 0.25, 0.6, o.shirt, 0, 0, 0, 12);
+  if (o.collar) for (const s of [-1, 1]) { const c = box(torso, 0.1, 0.03, 0.08, o.shirt, s * 0.07, 0.3, 0.14); c.rotation.z = s * 0.5; }
+  if (o.tie) { box(torso, 0.06, 0.06, 0.03, o.tie, 0, 0.27, 0.215); const t = box(torso, 0.07, 0.34, 0.025, o.tie, 0, 0.08, 0.235); t.rotation.x = 0.06; }
+  if (o.hoodie) { ell(torso, 0.2, 0.13, 0.12, o.shirt, 0, 0.33, -0.16); box(torso, 0.24, 0.12, 0.03, 0xe0e0e0, 0, -0.12, 0.235); for (const s of [-1, 1]) cyl(torso, 0.008, 0.008, 0.16, 0xcccccc, s * 0.05, 0.18, 0.22, 4); }
+  const arms = [];
+  for (const s of [-1, 1]) { const a = group(torso, s * 0.26, 0.22, 0); cyl(a, 0.058, 0.054, 0.42, o.hoodie || o.collar ? o.shirt : o.skin, 0, -0.2, 0, 8); if (!o.hoodie && !o.collar) cyl(a, 0.065, 0.065, 0.14, o.shirt, 0, -0.04, 0, 8); ball(a, 0.06, o.skin, 0, -0.42, 0); a.rotation.x = -1.15; a.rotation.z = s * 0.28; arms.push(a); }
+  const pad = group(body, 0, 0.86, 0.4); box(pad, 0.26, 0.05, 0.12, 0x222428, 0, 0, 0); for (const s of [-1, 1]) { ell(pad, 0.06, 0.04, 0.06, 0x222428, s * 0.12, -0.01, -0.03); cyl(pad, 0.018, 0.018, 0.03, 0x555555, s * 0.06, 0.035, 0.0, 6); } ball(pad, 0.012, 0, 0.0, 0.03, 0.03, glowMat(0x66c0f4));
+  const head = group(body, 0, 1.38, 0.02); ball(head, 0.19, o.skin, 0, 0, 0);
+  for (const s of [-1, 1]) ball(head, 0.022, 0x111111, s * 0.065, 0.03, 0.175);
+  const mouth = ell(head, 0.045, 0.012, 0.02, 0x3a1a14, 0, -0.08, 0.175);
+  if (o.glasses) { for (const s of [-1, 1]) torus(head, 0.05, 0.01, 0x111111, s * 0.07, 0.03, 0.19); box(head, 0.04, 0.01, 0.01, 0x111111, 0, 0.035, 0.195); }
+  if (o.hair === 'curls') { for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, up = i % 2 ? 0.14 : 0.06; ball(head, 0.07, o.hairC, Math.sin(a) * 0.15, 0.08 + up, Math.cos(a) * 0.15 - 0.03); } ball(head, 0.13, o.hairC, 0, 0.17, -0.02); }
+  if (o.hair === 'spiky') { ell(head, 0.2, 0.1, 0.2, o.hairC, 0, 0.1, -0.02); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, sp = cyl(head, 0.05, 0, 0.26, o.hairC, Math.sin(a) * 0.1, 0.22, Math.cos(a) * 0.1 - 0.02, 6); sp.rotation.set(Math.cos(a) * 0.7, 0, -Math.sin(a) * 0.7 + (i % 3 - 1) * 0.3); } }
+  if (o.hair === 'cap') { ell(head, 0.2, 0.1, 0.2, o.hairC, 0, 0.06, -0.03); cyl(head, 0.205, 0.205, 0.12, o.cap, 0, 0.14, 0, 16); ell(head, 0.205, 0.08, 0.205, o.cap, 0, 0.2, 0); box(head, 0.26, 0.02, 0.2, o.cap, 0, 0.1, 0.2); }
+  return { root, body, torso, arms, head, mouth, pad, o };
+}
+
 </script>
 <script>
 'use strict';
@@ -55059,20 +55233,20 @@ function makeYacht() {
    ========================================================= */
 const BASE_X = 100; // подвал
 const STREET_Z = 200; // улица
-const SPACE_Y = 5000, STAGE_X = -300, SEA_X = 400;
+const SPACE_Y = 5000, STAGE_X = -300, SEA_X = 400, SHOW_Z = -300;
 const BASEMENT_LEVELS = [{ cols: 4, rows: 2, price: 0 }, { cols: 6, rows: 3, price: 2500 }, { cols: 8, rows: 4, price: 30000 }, { cols: 10, rows: 5, price: 300000 }];
 
 const World = {
   areas: {}, inter: [], basementLevel: 0, shelf: [], fans: [], pcTex: null,
   build(scene) {
     this.scene = scene;
-    this.buildHouse(); this.buildBasement(0); this.buildStreet(); this.buildSpace(); this.buildStage(); this.buildSea();
+    this.buildHouse(); this.buildBasement(0); this.buildStreet(); this.buildSpace(); this.buildStage(); this.buildSea(); this.buildShow();
   },
   addInter(area, x, z, r, text, act) { const it = { area, x, z, r, text, act }; this.inter.push(it); return it; },
 
   /* ---------- дом ---------- */
   buildHouse() {
-    const g = group(this.scene), W = 7, D = 5, H = 3.2;
+    const g = group(this.scene), W = 7, D = 5, H = 3.2; this.houseG = g;
     const floor = plane(g, W * 2, D * 2, texMat(texParquet()), 0, 0, 0, -Math.PI / 2); floor.material.map = texParquet().clone(); floor.material.map.repeat.set(5, 4); floor.material.map.needsUpdate = true;
     const wm = texMat(texWallpaper()); wm.map = texWallpaper().clone(); wm.map.repeat.set(5, 1.2); wm.map.needsUpdate = true;
     plane(g, W * 2, H, wm, 0, H / 2, -D); plane(g, W * 2, H, wm, 0, H / 2, D, 0, Math.PI);
@@ -55096,7 +55270,7 @@ const World = {
     box(g, 0.9, 1.9, 0.8, 0xe8ecef, 6.2, 0.95, -4.4); box(g, 0.04, 0.4, 0.05, 0x999999, 5.8, 1.3, -3.98); box(g, 0.92, 0.02, 0.82, 0xbbbbbb, 6.2, 1.25, -4.4);
     sign(g, 'ПИЦЦА', 0.5, 0.18, '#c33', '#fff', 6.2, 1.6, -3.99);
     for (let i = 0; i < 6; i++) { const b = box(g, 0.55, 0.06, 0.55, 0xc8a070, 5.2, 0.03 + i * 0.065, -4.5); b.rotation.y = i * 0.13; }
-    cols.push([5.7, 6.7, -4.85, -3.95]);
+    cols.push([5.7, 6.7, -4.85, -3.95]); cols.push([4.15, 5.05, 3.75, 4.6]);
     // диван
     box(g, 1.0, 0.45, 2.6, 0x7a3a3a, 6.4, 0.25, 1.5); box(g, 0.25, 0.9, 2.6, 0x6a2e2e, 6.85, 0.55, 1.5); box(g, 1.0, 0.6, 0.25, 0x6a2e2e, 6.4, 0.4, 0.2); box(g, 1.0, 0.6, 0.25, 0x6a2e2e, 6.4, 0.4, 2.8);
     cols.push([5.85, 7, 0.05, 2.95]);
@@ -55116,11 +55290,39 @@ const World = {
     cyl(g, 0.3, 0.45, 0.25, 0xfff0c8, 0, H - 0.25, 0, 16, glowMat(0xfff0c8));
     const L = new THREE.PointLight(0xfff0d8, 30, 16, 1.4); L.position.set(0, H - 0.5, 0); g.add(L);
     this.areas.house = { bounds: [-W + 0.5, W - 0.5, -D + 0.5, D - 0.5], cols, cam: [-W + 0.15, W - 0.15, -D + 0.15, D - 0.15, 0.3, H - 0.15], env: 'house' };
-    this.addInter('house', -3, -3.3, 1.3, () => 'E — Компьютер «ПАР»', () => UI.openPC());
+    this.addInter('house', -3, -3.3, 1.3, () => 'E — Компьютер «Steam»', () => UI.openPC());
     this.addInter('house', 3, 4.3, 1.1, () => 'E — Выйти на улицу', () => Game.goto('street', 3, STREET_Z - 2.9, 0));
     this.addInter('house', -6.3, 2, 1.1, () => 'E — Спуститься в подвал', () => Game.goto('basement', BASE_X + 1.6, 0, Math.PI / 2));
     this.addInter('house', 6.2, -3.5, 1.1, () => Game.pizzaCd > 0 ? `Пицца закончилась (${Math.ceil(Game.pizzaCd)} с)` : 'E — Съесть пиццу (игры делаются вдвое быстрее 30 с)', () => Game.eatPizza());
+    // шкаф с супер-костюмом, телевизор с «Саней и Антипом», монтировка на стене
+    const wr = makeWardrobe(); wr.position.set(-6.62, 0, -2.2); g.add(wr); cols.push([-7, -6.25, -2.92, -1.48]);
+    this.addInter('house', -5.8, -2.2, 1.0, () => !Game.flags.suit ? 'E — Открыть шкаф (там должен быть супер-костюм)' : Game.suitOn ? 'E — Снять супер-костюм' : 'E — Надеть супер-костюм', () => Game.wardrobe());
+    const tv = makeTV(); tv.position.set(3.2, 0, 1.4); g.add(tv); this.tvTex = tv.userData.tex; cols.push([2.95, 3.45, 0.7, 2.1]); this.drawTV(0);
+    this.addInter('house', 4.1, 1.4, 1.0, () => 'E — Смотреть сериал «Саня и Антип»', () => Game.watchTV());
+    const cb = makeCrowbar(); cb.position.set(-0.6, 1.75, -4.94); g.add(cb); sign(g, 'НА ВСЯКИЙ СЛУЧАЙ', 0.7, 0.14, '#ff8a1e', '#1a1a1a', -0.6, 1.1, -4.97, 0, 0.5);
+    this.addInter('house', -0.6, -4.1, 0.9, () => 'E — Взять монтировку', () => Game.crowbar());
+    // геймтестеры на диване играют в то, что сейчас делается
+    this.testers = TESTERS.map((o, i) => { const m = makeTester(o), z = 0.65 + i * 0.85; m.root.position.set(6.25, 0, z); m.root.rotation.y = -Math.PI / 2; g.add(m.root); m.ph = i * 1.7; m.sayT = 6 + i * 5;
+      this.addInter('house', 5.35, z, 0.55, () => `E — Поговорить: ${o.name} (геймтестер)`, () => { Crew.say(m.root, R.pick(o.lines), 1.85); Sfx.play('voiceHi'); }); return m; });
+    this.pileG = group(g, 4.6, 0, 4.15);
+    this.addInter('house', 4.6, 3.6, 1.0, () => Game.pile.length ? (Game.inv.length >= Game.invCap() ? `Руки заняты (${Game.inv.length}/${Game.invCap()}). Отнеси коробки в подвал.` : `E — Взять коробки с серверами (в куче ${Game.pile.length})`) : 'Тут курьер оставляет купленные сервера', () => Game.takeBoxes());
     this.addInter('house', 6.3, -1.6, 1.0, () => `Полка с играми: ${Game.games.length} шт.`, () => UI.gamesList());
+  },
+  // куча коробок у входной двери
+  drawPile(pile) {
+    const g = this.pileG; while (g.children.length) g.remove(g.children[0]);
+    const sorted = pile.slice().sort((a, b) => b - a), h = [0, 0, 0, 0];
+    sorted.slice(0, 16).forEach((t, i) => { const k = i % 4, b = makeBox(t); b.position.set((k % 2) * 0.46 - 0.23, h[k] + b.userData.h / 2, (k >> 1) * 0.42 - 0.21); b.rotation.y = (i * 0.37) % 0.3 - 0.15; h[k] += b.userData.h; g.add(b); });
+  },
+  // экран телевизора: два героя и надпись серии
+  drawTV(ep) {
+    const c = this.tvTex.userData.canvas, x = c.getContext('2d'), w = c.width, h = c.height;
+    const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#7ab8f0'); gr.addColorStop(1, '#d8ecff'); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.fillStyle = '#5d9a3c'; x.fillRect(0, h * 0.72, w, h);
+    const guy = (cx, shirt, hat, tall) => { x.fillStyle = '#2a2a3a'; x.fillRect(cx - 16, h * 0.55, 12, 60); x.fillRect(cx + 4, h * 0.55, 12, 60); x.fillStyle = shirt; x.fillRect(cx - 26, h * 0.55 - 70 * tall, 52, 75 * tall); x.fillStyle = '#f1c6a2'; x.beginPath(); x.arc(cx, h * 0.55 - 70 * tall - 26, 26, 0, 7); x.fill(); x.fillStyle = hat; x.fillRect(cx - 27, h * 0.55 - 70 * tall - 54, 54, 18); x.fillStyle = '#111'; x.fillRect(cx - 10, h * 0.55 - 70 * tall - 30, 5, 5); x.fillRect(cx + 6, h * 0.55 - 70 * tall - 30, 5, 5); };
+    guy(w * 0.35, '#2a6bdf', '#d02a2a', 1); guy(w * 0.65, '#ff8a1e', '#3a9a3a', 1.15);
+    x.fillStyle = 'rgba(0,0,0,0.6)'; x.fillRect(0, 0, w, 54); x.fillStyle = '#ffe680'; x.font = '900 36px system-ui'; x.textAlign = 'center'; x.fillText('САНЯ И АНТИП', w / 2, 40);
+    x.fillStyle = '#fff'; x.font = '700 22px system-ui'; x.fillText('серия ' + (ep + 1) + ' · по выходным', w / 2, h - 16);
+    this.tvTex.needsUpdate = true;
   },
   door(g, x, z, ry, color, label) {
     const d = group(g, x, 0, z); d.rotation.y = ry;
@@ -55148,23 +55350,45 @@ const World = {
     plane(g, D, H, bm2, x0, H / 2, 0, 0, Math.PI / 2);
     const dm = texMat(texDirt()); dm.map = texDirt().clone(); dm.map.repeat.set(D / 3, 1); dm.map.needsUpdate = true;
     plane(g, D, H, dm, x0 + W, H / 2, 0, 0, -Math.PI / 2); // дальняя стена — земля, её раскапывают
-    if (level < BASEMENT_LEVELS.length - 1) sign(g, 'КОПАТЬ ДАЛЬШЕ →\nкупи расширение в ПАРе', 2, 0.7, '#ffe680', '#3a2a18', x0 + W - 0.03, 1.6, 0, -Math.PI / 2, 0.36);
+    if (level < BASEMENT_LEVELS.length - 1) sign(g, 'КОПАТЬ ДАЛЬШЕ →\nкупи расширение в Steam', 2, 0.7, '#ffe680', '#3a2a18', x0 + W - 0.03, 1.6, 0, -Math.PI / 2, 0.36);
     plane(g, W, D, lam(0x5a5a5a), x0 + W / 2, H, 0, Math.PI / 2);
     // лестница наверх
     for (let i = 0; i < 6; i++) box(g, 1.0, 0.18 + i * 0.4, 0.42, 0x777068, x0 + 0.5, (0.18 + i * 0.4) / 2, 1.2 - i * 0.42);
     sign(g, 'НАВЕРХ', 0.8, 0.22, '#fff', '#2a2a2a', x0 + 0.03, 1.9, -0.3, Math.PI / 2);
     // трубы, лампочки
-    for (const z of [z0 + 0.25, -z0 - 0.25]) { const p = cyl(g, 0.07, 0.07, W, 0x8a8f94, x0 + W / 2, H - 0.3, z, 8); p.rotation.z = Math.PI / 2; }
+    for (const z of [z0 + 0.25, -z0 - 0.25]) { const p = cyl(g, 0.07, 0.07, W, 0x8a8f94, x0 + W / 2, H - 0.12, z, 8); p.rotation.z = Math.PI / 2; }
     const lamps = Math.max(2, Math.round(W / 6));
     for (let i = 0; i < lamps; i++) { const lx = x0 + 2 + i * (W - 3) / Math.max(1, lamps - 1); cyl(g, 0.01, 0.01, 0.5, 0x222222, lx, H - 0.25, 0, 4); ball(g, 0.09, 0xfff2b0, lx, H - 0.55, 0, glowMat(0xfff2b0)); const pl = new THREE.PointLight(0xffe8b0, 14, 12, 1.4); pl.position.set(lx, H - 0.7, 0); g.add(pl); }
-    box(g, 0.25, 0.55, 0.25, 0xd02020, x0 + 0.3, 0.3, z0 + 0.4); // огнетушитель
+    box(g, 0.25, 0.55, 0.25, 0xd02020, x0 + 0.25, 0.3, 1.75); // огнетушитель
     // разметка мест под сервера
     const mark = new THREE.MeshBasicMaterial({ color: 0xf3c43a, transparent: true, opacity: 0.55 });
     for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) { const [sx, sz] = this.slotPos(c, r); const m = addMesh(g, new THREE.RingGeometry(0.5, 0.58, 4, 1), mark, sx, 0.012, sz); m.rotation.set(-Math.PI / 2, 0, Math.PI / 4); }
-    this.areas.basement = { bounds: [x0 + 0.5, x0 + W - 0.5, z0 + 0.5, -z0 - 0.5], cols: [[x0, x0 + 1.05, -1.15, 1.45]], cam: [x0 + 0.15, x0 + W - 0.15, z0 + 0.15, -z0 - 0.15, 0.3, H - 0.15], env: 'basement', dynamicCols: true };
+    this.areas.basement = { bounds: [x0 + 0.5, x0 + W - 0.5, z0 + 0.5, -z0 - 0.5], cols: [[x0, x0 + 1.05, -1.15, 1.45]], cam: [x0 + 0.15, x0 + W - 0.15, z0 + 0.35, -z0 - 0.35, 0.3, H - 0.45], env: 'basement', dynamicCols: true };
+    this.buildItems(g, x0, z0, W, D, H);
     if (!this.baseInter) {
       this.baseInter = this.addInter('basement', BASE_X + 1.5, 0.2, 1.0, () => 'E — Подняться в дом', () => Game.goto('house', -5.9, 2, -Math.PI / 2));
     }
+  },
+
+  // предметы в подвале: стоят вдоль стен у лестницы, чтобы не мешать местам под сервера
+  buildItems(g, x0, z0, W, D, H) {
+    this.inter = this.inter.filter((it) => it.tag !== 'bitem'); this.anim = {};
+    const A = this.areas.basement, own = (id) => Game.items && Game.items[id], add = (x, z, r, text, act) => { const it = this.addInter('basement', x, z, r, text, act); it.tag = 'bitem'; };
+    if (own('aquarium')) { const m = makeAquarium(); m.position.set(x0 + 0.42, 0, z0 + 0.65); m.rotation.y = Math.PI / 2; g.add(m); this.anim.hc = m.userData.hc; A.cols.push([x0, x0 + 0.7, z0, z0 + 1.2]); add(x0 + 1.1, z0 + 0.7, 0.9, () => 'E — Покормить хедкраба (талисман: +3% к доходу)', () => Game.feedCrab()); }
+    if (own('coffee')) { const m = makeCoffee(); m.position.set(x0 + 0.32, 0, -1.8); m.rotation.y = Math.PI / 2; g.add(m); A.cols.push([x0, x0 + 0.6, -2.1, -1.5]); add(x0 + 1.0, -1.8, 0.8, () => Game.coffeeCd > 0 ? `Кофемашина греется (${Math.ceil(Game.coffeeCd)} с)` : 'E — Выпить кофе (игры делаются в 1,5 раза быстрее 40 с)', () => Game.drinkCoffee()); }
+    if (own('cola')) { const m = makeCola(); m.position.set(x0 + 1.95, 0, z0 + 0.38); g.add(m); A.cols.push([x0 + 1.5, x0 + 2.4, z0, z0 + 0.75]); add(x0 + 1.95, z0 + 1.2, 0.8, () => 'E — Купить Steam-колу за $5 (Габен бегает быстрее 20 с)', () => Game.drinkCola()); }
+    if (own('bag')) { const m = makeBag(); m.position.set(x0 + 2.3, 0, -z0 - 0.75); g.add(m); this.anim.bag = m.userData.bag; A.cols.push([x0 + 2.05, x0 + 2.55, -z0 - 1.0, -z0 - 0.5]); add(x0 + 2.3, -z0 - 1.5, 0.8, () => Game.bagCd > 0 ? 'Варижке пока хватит' : 'E — Ударить грушу с лицом варижки (рейтинг +1)', () => Game.punchBag()); }
+    if (own('disco')) { const m = makeDisco(); m.position.set(x0 + W / 2, H - 0.05, 0); g.add(m); this.anim.disco = m; }
+    if (Game.upg && Game.upg.cool) { this.anim.fans = []; const n = Math.max(2, Math.round(W / 4)); for (let i = 0; i < n; i++) { const f = makeCeilFan(); f.position.set(x0 + 3.5 + i * (W - 4.5) / Math.max(1, n - 1), H - 0.3, z0 + D * 0.3 + (i % 2) * D * 0.4); g.add(f); this.anim.fans.push(f.userData.blades); } }
+    if (Game.upg && Game.upg.cool2) { for (const x of [x0 + 3.4, x0 + W - 2.3]) { const t = makeTanks(); t.position.set(x, 0, z0 + 0.32); g.add(t); } }
+    if (Game.upg && Game.upg.intern) { const c = makeCharger(); c.position.set(x0 + 0.55, 0, -z0 - 0.6); g.add(c); }
+  },
+  animItems(dt, t) {
+    const a = this.anim || {};
+    if (a.hc) { a.hc.position.x = Math.sin(t * 0.7) * 0.3; a.hc.rotation.y = Math.sin(t * 0.7) > 0 ? 0 : Math.PI; a.hc.position.y = 0.82 + Math.abs(Math.sin(t * 3)) * 0.05; }
+    if (a.bag) { a.bag.rotation.x = Math.sin(t * 2) * (Game.bagSwing || 0); Game.bagSwing = Math.max(0, (Game.bagSwing || 0) - dt * 0.4); }
+    if (a.disco) { a.disco.userData.ball.rotation.y += dt; a.disco.userData.lights.forEach((L, i) => L.position.set(Math.cos(t * 1.5 + i * 2.1) * 3, -1.5, Math.sin(t * 1.5 + i * 2.1) * 2.5)); }
+    if (a.fans) a.fans.forEach((f) => { f.rotation.y += dt * 9; });
   },
 
   /* ---------- улица ---------- */
@@ -55182,7 +55406,7 @@ const World = {
     for (const x of [-4, 0]) { box(g, 1.4, 1.1, 0.06, 0x9fd0ff, x, 1.7, -3.98); box(g, 1.6, 0.1, 0.1, 0xffffff, x, 1.12, -3.95); }
     box(g, 0.8, 2.2, 0.8, 0x7a6a5a, -5, 7.1, -8); // труба
     this.chimney = new THREE.Vector3(-5, 8.4, Z - 8);
-    const s = sign(g, 'ПАР', 3, 1, '#9fd8ff', '#1b2838', 0, 5.6, -3.7, 0, 0.7); s.rotation.x = -0.1;
+    const s = sign(g, 'STEAM', 3.6, 1, '#9fd8ff', '#1b2838', 0, 5.6, -3.7, 0, 0.7); s.rotation.x = -0.1;
     // заборчик, почтовый ящик
     for (let x = -13; x <= 13; x += 0.6) if (Math.abs(x - 3) > 1) box(g, 0.08, 0.8, 0.08, 0xffffff, x, 0.4, 6.5);
     box(g, 26.5, 0.06, 0.06, 0xffffff, 0, 0.7, 6.5); box(g, 26.5, 0.06, 0.06, 0xffffff, 0, 0.35, 6.5);
@@ -55193,11 +55417,16 @@ const World = {
     for (const x of [-26, -12, 13, 27, -45, 45]) { cyl(g, 0.18, 0.25, 2, 0x6a4a2a, x, 1, 2); ball(g, 1.4, 0x3f8a3a, x, 3, 2); ball(g, 1.0, 0x4a9a44, x + 0.4, 3.9, 2.2); }
     // лавочка варижки (видна только в катсцене)
     const bench = group(g, 9.5, 0, 3); box(bench, 1.6, 0.08, 0.5, 0x8a5a2a, 0, 0.45, 0); box(bench, 1.6, 0.4, 0.06, 0x8a5a2a, 0, 0.75, -0.22); for (const sx of [-0.7, 0.7]) box(bench, 0.06, 0.45, 0.45, 0x333333, sx, 0.22, 0);
+    // Ждун на второй лавочке — ждёт Half-Life 3
+    const b2 = group(g, -9.5, 0, 3); box(b2, 1.6, 0.08, 0.5, 0x8a5a2a, 0, 0.45, 0); box(b2, 1.6, 0.4, 0.06, 0x8a5a2a, 0, 0.75, -0.22); for (const sx of [-0.7, 0.7]) box(b2, 0.06, 0.45, 0.45, 0x333333, sx, 0.22, 0);
+    const zh = makeZhdun(); zh.position.set(-9.5, 0.1, 3.05); zh.scale.setScalar(0.85); g.add(zh); this.zhdun = zh;
+    this.zhSign = sign(g, 'ЖДУ HL3', 0.8, 0.3, '#222', '#fff', -8.3, 0.9, 3.25, 0, 0.5); box(g, 0.04, 0.8, 0.04, 0x8a5a2a, -8.3, 0.4, 3.2);
+    this.addInter('street', -9.5, Z + 4.1, 1.3, () => 'E — Поговорить со Ждуном', () => Game.talkZhdun());
     // фанаты у забора
     for (let i = 0; i < 28; i++) { const f = makeFan(i + 1), row = i % 2; f.root.position.set(-11 + (i >> 1) * 1.6 + row * 0.8, 0, 7.4 + row * 0.9); f.root.rotation.y = Math.PI; f.root.visible = false; g.add(f.root); this.fans.push(f); }
     const sun = new THREE.PointLight(0xfff0d0, 0, 0); // заглушка, реальный «солнечный» свет — Game.sun
     g.add(sun);
-    this.areas.street = { bounds: [-14, 14, Z - 3.4, Z + 6.0], cols: [[4.9, 5.5, Z + 5.5, Z + 6.1]], cam: [-40, 40, Z - 3.7, Z + 30, 0.3, 30], env: 'street' };
+    this.areas.street = { bounds: [-14, 14, Z - 3.4, Z + 6.0], cols: [[4.9, 5.5, Z + 5.5, Z + 6.1], [-10.3, -8.0, Z + 2.6, Z + 3.6]], cam: [-40, 40, Z - 3.7, Z + 30, 0.3, 30], env: 'street' };
     this.addInter('street', 3, Z - 3.2, 1.0, () => 'E — Зайти домой', () => Game.goto('house', 3, 3.8, Math.PI));
     this.addInter('street', 0, Z + 5.6, 2.5, () => Game.fans > 50 ? 'E — Поговорить с фанатами' : 'Тут когда-нибудь будут фанаты', () => Game.talkFans());
     this.addInter('street', 5.2, Z + 5.4, 0.9, () => 'E — Почтовый ящик (бумажные письма)', () => Game.paperMail());
@@ -55235,6 +55464,18 @@ const World = {
     if (sub) { x.font = '700 46px system-ui'; x.fillStyle = '#ddd'; x.fillText(sub, w / 2, h * 0.78, w - 60); }
     this.screenTex.needsUpdate = true;
   },
+  /* ---------- двор из сериала «Саня и Антип» ---------- */
+  buildShow() {
+    const g = group(this.scene, 0, 0, SHOW_Z);
+    const gm = texMat(texGrass()); gm.map = texGrass().clone(); gm.map.repeat.set(20, 20); gm.map.needsUpdate = true; plane(g, 120, 120, gm, 0, 0, 0, -Math.PI / 2);
+    box(g, 8, 3.2, 5, 0xe8d8b8, 0, 1.6, -7); this.roof(g, 0, 3.2, -7, 8.6, 5.6, 0x3a6a9a); box(g, 1.1, 2.0, 0.08, 0x6a4a30, 1.5, 1.0, -4.48); box(g, 1.2, 1.0, 0.06, 0x9fd0ff, -1.8, 1.7, -4.48);
+    sign(g, 'САНЯ И АНТИП', 3.2, 0.7, '#ffe680', '#3a2a18', 0, 3.6, -4.4, 0, 0.5);
+    for (let x = -9; x <= 9; x += 0.6) box(g, 0.08, 0.9, 0.08, 0x8a6a3a, x, 0.45, -3.5 + (Math.abs(x) > 4 ? 0 : 99));
+    box(g, 1.6, 0.6, 0.8, 0x8a6a3a, -4.5, 0.3, -1.5); ball(g, 0.25, 0xff5a4a, -4.5, 0.85, -1.5); // ящик и мяч
+    cyl(g, 0.2, 0.25, 2.4, 0x6a4a2a, 5, 1.2, -2); ball(g, 1.5, 0x3f8a3a, 5, 3.2, -2);
+    this.sanya = makeSanya(); this.sanya.root.position.set(-0.9, 0, SHOW_Z); this.antip = makeAntip(); this.antip.root.position.set(0.9, 0, SHOW_Z);
+    for (const m of [this.sanya, this.antip]) { this.scene.add(m.root); m.root.visible = false; }
+  },
   /* ---------- море ---------- */
   buildSea() {
     const g = group(this.scene, SEA_X, 0, 0); this.seaG = g;
@@ -55248,8 +55489,8 @@ const World = {
   drawPC(st) {
     const c = this.pcTex.userData.canvas, x = c.getContext('2d'), w = c.width, h = c.height;
     x.fillStyle = '#1b2838'; x.fillRect(0, 0, w, h); x.fillStyle = '#171a21'; x.fillRect(0, 0, w, 44);
-    x.fillStyle = '#9fd8ff'; x.font = '900 28px system-ui'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText('ПАР', 16, 22);
-    x.font = '600 20px system-ui'; x.fillStyle = '#c7d5e0'; x.fillText(money(st.money), 110, 22); x.fillText('👥 ' + fmt(st.fans), 280, 22);
+    x.fillStyle = '#9fd8ff'; x.font = '900 28px system-ui'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText('STEAM', 16, 22);
+    x.font = '600 20px system-ui'; x.fillStyle = '#c7d5e0'; x.fillText(money(st.money), 130, 22); x.fillText('👥 ' + fmt(st.fans), 300, 22);
     if (st.mail) { x.fillStyle = '#ff5a4a'; x.beginPath(); x.arc(w - 30, 22, 14, 0, 7); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(st.mail, w - 30, 23); x.textAlign = 'left'; }
     x.fillStyle = '#66c0f4'; x.font = '700 26px system-ui';
     if (st.dev) { x.fillText('Разработка:', 20, 90); x.fillStyle = '#fff'; x.fillText(st.dev.name, 20, 125, w - 40); x.fillStyle = '#0e141b'; x.fillRect(20, 160, w - 40, 30); x.fillStyle = '#5ba32b'; x.fillRect(20, 160, (w - 40) * st.dev.k, 30); x.fillStyle = '#fff'; x.font = '700 20px system-ui'; x.fillText(Math.floor(st.dev.k * 100) + '%', 30, 176); }
@@ -55289,13 +55530,14 @@ const Cut = {
     if (s.env) Game.setEnv(s.env);
     if (s.start) s.start();
     if (s.sub !== undefined) UI.sub(s.who, s.sub, s.dur + 0.2);
-    if (s.who && s.who !== '—') { Sfx.play(s.who === 'Мама' ? 'horn' : s.hi ? 'voiceHi' : 'voice'); if (s.who === 'Габен') this.actor.talk = s.dur * 0.8; }
+    if (s.who && s.who !== '—') { Sfx.play(s.who === 'Мама' ? 'horn' : s.hi ? 'voiceHi' : 'voice'); if (s.talker) s.talker.talkT = s.dur * 0.8; if (s.who === 'Габен') this.actor.talk = s.dur * 0.8; }
     if (s.sfx) Sfx.play(s.sfx);
   },
   skipStep() { if (Game.state === 'cut' && this.t > 0.35) this.next(); },
   skipAll() { if (Game.state !== 'cut') return; const left = this.steps.slice(this.i); left.forEach((s, k) => { if (k > 0 && s.start) s.start(); if (s.end) s.end(); }); this.i = this.steps.length; this.finish(); },
   finish() {
-    for (const o of [this.actor.root, this.hacker.root, this.dart, this.bonk, ...this.wallets, ...this.marks]) o.visible = false;
+    for (const o of [this.actor.root, this.hacker.root, this.dart, this.bonk, ...this.wallets, ...this.marks, World.sanya.root, World.antip.root]) o.visible = false;
+    setSuit(this.actor, false);
     this.crowdMode = 'idle'; this.fanMode = 'idle'; World.ds.arm.scale.setScalar(0.01);
     UI.sub(null, '', 0); UI.cutMode(false);
     Game.player.model.root.visible = true; Game.state = 'play'; Game.setEnv(Game.area);
@@ -55311,9 +55553,11 @@ const Cut = {
     const a = this.actor; animGabe(a, dt, a.spd, this.T); if (a.hat && a.hat.userData.spin) a.hat.userData.spin.rotation.y += dt * 15;
     World.crowd.forEach((f) => animFan(f, this.T, this.crowdMode));
     World.fans.forEach((f) => animFan(f, this.T, this.fanMode));
+    for (const b of [World.sanya, World.antip]) if (b.root.visible) { b.talkT = Math.max(0, (b.talkT || 0) - dt); b.mouth.scale.y = b.talkT > 0 ? 0.015 + Math.abs(Math.sin(this.T * 15)) * 0.04 : 0.015; b.arms[0].rotation.x = b.talkT > 0 ? -0.5 + Math.sin(this.T * 5) * 0.4 : 0; b.body.position.y = b.jump ? Math.max(0, Math.sin(this.T * 8)) * 0.2 : 0; }
+    if (a.suit && a.suit.g.visible) a.suit.cape.rotation.x = 0.5 + Math.sin(this.T * 6) * 0.06;
     if (this.t >= s.dur) this.next();
   },
-  placeActor(x, y, z, ry) { const a = this.actor; a.root.visible = true; a.root.position.set(x, y, z); a.root.rotation.set(0, ry, 0); a.spd = 0; a.head.rotation.set(0, 0, 0); wearHat(a, Game.hat); },
+  placeActor(x, y, z, ry) { const a = this.actor; a.root.visible = true; a.root.position.set(x, y, z); a.root.rotation.set(0, ry, 0); a.spd = 0; a.head.rotation.set(0, 0, 0); wearHat(a, Game.hat); setSuit(a, !!Game.suitOn); },
   showMarks(fans, on) { this.marks.forEach((m, i) => { const f = fans[i * 3 % fans.length]; m.visible = on && !!f; if (f) { f.root.updateMatrixWorld(); m.position.setFromMatrixPosition(f.head.matrixWorld).add(V3(0, 0.55, 0)); } }); },
 };
 
@@ -55322,10 +55566,10 @@ const Z = STREET_Z;
 const Scenes = {
   intro() {
     return [
-      { env: 'street', dur: 4.2, p: V3(-14, 7, Z + 16), p2: V3(7, 3, Z + 9), l: V3(0, 3, Z - 6), l2: V3(2, 2, Z - 4), who: '—', sub: 'Белвью, штат Вашингтон. Тихая улица, обычный дом с табличкой «ПАР».', start: () => { World.showFans(0); } },
+      { env: 'street', dur: 4.2, p: V3(-14, 7, Z + 16), p2: V3(7, 3, Z + 9), l: V3(0, 3, Z - 6), l2: V3(2, 2, Z - 4), who: '—', sub: 'Белвью, штат Вашингтон. Тихая улица, обычный дом с табличкой «Steam».', start: () => { World.showFans(0); } },
       { env: 'house', dur: 3.8, p: V3(0.5, 1.6, 0.8), p2: V3(0.2, 1.7, 0.3), l: V3(-1.5, 1.4, -2.5), who: 'Габен', sub: 'Я — Габен. У меня есть подвал, компьютер и мечта.', start: () => Cut.placeActor(-1.5, 0, -2.3, 0.4) },
       { dur: 3.6, p: V3(-0.2, 1.3, 0.2), l: V3(-1.5, 1.6, -2.3), who: 'Габен', sub: 'Мечта — продавать игры всем людям Земли. И купить яхту.' },
-      { dur: 3.8, p: V3(-0.2, 1.3, 0.2), p2: V3(1.5, 2.2, 1.5), l: V3(-1.5, 1.6, -2.3), l2: V3(-6, 1, 2), who: 'Габен', sub: 'Но сначала поставим первый сервер. Он уже лежит в подвале.' },
+      { dur: 3.8, p: V3(-0.2, 1.3, 0.2), p2: V3(1.5, 2.2, 1.5), l: V3(-1.5, 1.6, -2.3), l2: V3(-6, 1, 2), who: 'Габен', sub: 'Но сначала поставим первый сервер. Курьер уже оставил коробку у двери.' },
     ];
   },
   // «Мам, можешь, пожалуйста, уничтожить плохого варижку аккаунтов?»
@@ -55366,7 +55610,7 @@ const Scenes = {
       { dur: 3.8, p: V3(sx + 0.5, 2.2, -2.5), l: V3(sx, 2.4, -6), who: 'Габен', sub: 'Мы очень долго считали. И наконец досчитали.', start: () => { Cut.crowdMode = 'idle'; } },
       { dur: 2.6, p: V3(sx, 4, 6), p2: V3(sx, 5, 1), l: V3(sx, 5, -9), who: '—', sub: '(барабанная дробь)', sfx: 'drum' },
       { dur: 3.2, p: V3(sx, 5, 1), l: V3(sx, 5, -9), who: 'Габен', sub: 'Встречайте… HALF-LIFE 4!', sfx: 'fanfare',
-        start: () => World.drawScreen('HALF-LIFE 4', '#ff8a1e', 'уже в ПАРе') },
+        start: () => World.drawScreen('HALF-LIFE 4', '#ff8a1e', 'уже в Steam') },
       { dur: 3.6, p: V3(sx - 1, 2.8, -4), p2: V3(sx + 1, 2.6, -4), l: V3(sx, 1.6, 2), who: 'Фанаты', sub: 'ЧЕТЫРЕ?! А ГДЕ ТРЕТЬЯ?!', sfx: 'gasp',
         start: () => { Cut.crowdMode = 'shock'; Cut.showMarks(crowd, true); } },
       { dur: 3.2, p: V3(sx - 3.6, 1.7, -1.4), l: V3(sx - 3.6, 1.6, 0), who: 'Фанат', hi: true, sub: 'Я ждал её с 2007 года… у меня борода выросла, как у Габена…',
@@ -55386,6 +55630,40 @@ const Scenes = {
       { dur: 2.6, p: V3(2, 1.4, Z + 3), l: V3(-1, 1.6, Z - 1), who: 'Кошелёк', hi: true, sub: 'Я же просил: только посмотреть!..', start: () => { ws.forEach((w) => { w.visible = false; }); Cut.fanMode = 'idle'; ws[0].visible = true; ws[0].position.set(-1, 1.6, Z - 1); }, upd: (k, dt, t) => { ws[0].rotation.set(Math.sin(t * 8) * 0.3, t, 0); } },
     ];
   },
+  // «Ягодка, где мой супер-костюм?!»
+  suit() {
+    const a = Cut.actor, J = 'Ягодка (с кухни)';
+    return [
+      { env: 'house', dur: 2.8, p: V3(-4.2, 1.6, -0.6), l: V3(-6.2, 1.3, -2.2), who: 'Габен', sub: 'Так… шкаф… Где он?..', start: () => Cut.placeActor(-5.8, 0, -2.2, -Math.PI / 2), upd: (k) => { a.arms[1].rotation.x = -1.4 * Math.min(1, k * 2); } },
+      { dur: 3.2, p: V3(-4.8, 0.7, -1.4), l: V3(-5.8, 1.9, -2.2), who: 'Габен', sub: 'ЯГОДКА! ГДЕ МОЙ СУПЕР-КОСТЮМ?!', sfx: 'gasp', start: () => { a.root.rotation.y = 0.6; }, upd: (k, dt, t) => { a.head.rotation.x = -0.3; a.arms[0].rotation.z = -2.2; a.arms[1].rotation.z = 2.2; } },
+      { dur: 2.6, p: V3(0, 2.2, -1), p2: V3(1, 2.2, 0), l: V3(4, 1.6, 4), who: J, hi: true, sub: 'Какой ещё костюм?', start: () => { a.arms[0].rotation.z = -0.38; a.arms[1].rotation.z = 0.38; } },
+      { dur: 3.6, p: V3(-4.6, 1.5, -1.2), l: V3(-5.8, 1.6, -2.2), who: 'Габен', sub: 'Мой СУПЕР-костюм! Сервера горят! Steam в опасности!' },
+      { dur: 3.8, p: V3(0.5, 2.0, 0.5), l: V3(4, 1.6, 4), who: J, hi: true, sub: 'Я его постирала. Вместе с тапками. Он на верхней полке, за коробкой с Half-Life 3.' },
+      { dur: 2.4, p: V3(-5, 1.8, -1.4), l: V3(-5.8, 1.8, -2.2), who: 'Габен', sub: '…За коробкой с ЧЕМ?!', sfx: 'gasp', upd: () => { a.head.rotation.x = 0.1; } },
+      { dur: 2.6, p: V3(0.5, 2.0, 0.5), l: V3(4, 1.6, 4), who: J, hi: true, sub: 'С пустой коробкой, дорогой. Надевай уже.' },
+      { dur: 3.4, p: V3(-3.3, 1.2, -2.2), p2: V3(-4.4, 1.5, -0.4), l: V3(-5.8, 1.3, -2.2), who: '—', sub: 'Габен надел супер-костюм! Теперь он бегает быстрее, а один пинок чинит все зависшие сервера рядом.', sfx: 'fanfare',
+        start: () => { setSuit(a, true); a.root.rotation.y = Math.PI / 2; a.arms[0].rotation.z = -0.38; a.arms[1].rotation.z = 2.6; } },
+    ];
+  },
+  // серия сериала «Саня и Антип»
+  sanya(ep) {
+    const S = World.sanya, A = World.antip, z = SHOW_Z, show = () => { S.root.visible = A.root.visible = true; S.root.position.set(-0.9, 0, z); A.root.position.set(0.9, 0, z); S.root.rotation.y = 0.5; A.root.rotation.y = -0.5; S.jump = A.jump = false; };
+    const wide = { p: V3(0, 1.6, z + 4.2), l: V3(0, 1.2, z) }, onS = { p: V3(1.2, 1.5, z + 2.2), l: V3(-0.9, 1.45, z) }, onA = { p: V3(-1.3, 1.6, z + 2.2), l: V3(0.9, 1.6, z) };
+    const EP = [
+      [['Саня', 'Антип, ты зачем подключил чайник к серверу?'], ['Антип', 'Чтобы чай был быстрее интернета!'], ['Саня', '…И как?'], ['Антип', 'Три чашки в секунду. Пинг — кипяток.']],
+      [['Антип', 'Саня, я придумал игру!'], ['Саня', 'Про что?'], ['Антип', 'Про нас!'], ['Саня', 'А кто в неё будет играть?'], ['Антип', 'Мы! И Габен. Он всё покупает на распродаже.']],
+      [['Саня', 'Антип, давай ждать Half-Life 3.'], ['Антип', 'Давай.'], ['—', '(Прошло 20 лет)'], ['Антип', 'Саня…'], ['Саня', 'Ждём.']],
+      [['Антип', 'Саня, у меня украли аккаунт!'], ['Саня', 'Звони маме Габена!'], ['Антип', 'А у неё есть телефон?'], ['Саня', 'У неё есть Звезда Смерти. Этого хватит.']],
+      [['Саня', 'Антип, где мой супер-костюм?'], ['Антип', 'Ягодка забрала.'], ['Саня', 'Какая ещё ягодка?!'], ['Антип', 'Не знаю. Это из другого мультика.']],
+    ][ep % 5];
+    const steps = [
+      { env: 'house', dur: 2.4, p: V3(5.2, 1.4, 1.4), l: V3(3.2, 1.0, 1.4), who: '—', sub: `Габен включает телевизор. Сериал «Саня и Антип», серия ${ep + 1}.`, sfx: 'click' },
+      { env: 'show', dur: 2.6, p: V3(-6, 4, z + 10), p2: wide.p, l: V3(0, 1.4, z - 3), l2: wide.l, who: '—', sub: '♪ Саня и Антип! Саня и Антип! ♪', sfx: 'fanfare', start: () => { show(); S.jump = A.jump = true; }, end: () => { S.jump = A.jump = false; } },
+    ];
+    EP.forEach(([who, text], i) => { const cam = who === 'Саня' ? onS : who === 'Антип' ? onA : wide; steps.push({ dur: Math.max(2.2, text.length * 0.06), p: cam.p, l: cam.l, who, hi: who === 'Саня', sub: text, talker: who === 'Саня' ? S : who === 'Антип' ? A : null }); });
+    steps.push({ dur: 2.6, p: wide.p, p2: V3(0, 2.5, z + 6), l: wide.l, who: '—', sub: '«Саня и Антип». Автор — Leo. Продолжение в следующую субботу.', sfx: 'cheer', start: () => { S.jump = A.jump = true; } });
+    return steps;
+  },
   ending() {
     const sx = SEA_X, y = Cut.actor;
     return [
@@ -55393,6 +55671,99 @@ const Scenes = {
       { dur: 3.6, p: V3(sx + 2.5, 2.8, 4), l: V3(sx, 2.6, 0), who: 'Габен', sub: 'Сервера работают, игры продаются, мама в космосе. Можно отдохнуть.', upd: (k, dt, t) => { const z = -(4.5 + t) * 0.6; World.yacht.position.z = z; y.root.position.z = 2.8 + z; Game.camera.position.z = 4 + z; } },
       { dur: 4, p: V3(sx - 20, 12, 30), l: V3(sx, 1, -10), who: '—', sub: 'А Half-Life 3 так и не вышла.', upd: (k, dt, t) => { const z = -(8 + t) * 0.6; World.yacht.position.z = z; y.root.position.z = 2.8 + z; } },
     ];
+  },
+};
+
+</script>
+<script>
+'use strict';
+/* =========================================================
+   Сотрудники: роботы-стажёры в подвале (сами едут к зависшему серверу и чинят его,
+   в свободное время подметают) и программисты в доме (печатают, когда идёт разработка).
+   ========================================================= */
+const PROG_SPOTS = [[-5.4, 4.35, 0], [-3.6, 4.35, 0], [-1.8, 4.35, 0], [0.7, -4.4, Math.PI], [2.5, -4.4, Math.PI], [4.2, -4.4, Math.PI]];
+const PROG_NAMES = ['Борода-1', 'Дима', 'Серёга', 'Ксюша', 'Тимлид Олег', 'Стажёр Миша'];
+const PROG_LINES = ['Это не баг, это фича.', 'Компилируется…', 'Кто трогал мой код?', 'Ещё пять минуточек.', 'HL3? Какой HL3?', 'У меня всё работает.', 'Нужно больше кофе.', 'Сделаем к Valve Time.', 'Опять мерж-конфликт…', 'Я переписал всё на Rust.', 'Давайте сделаем королевскую битву!', 'GTA 6 вышла раньше нас…', 'Это фиаско, братан.', 'В перерыве смотрю «Саню и Антипа».', 'А можно в игру гуся?', 'Я запустил Doom на чайнике.'];
+const ROBOT_LINES = ['БИП-БУП. ЧИНЮ.', 'ПИНОК ВЫПОЛНЕН.', 'ПЫЛЬ УНИЧТОЖЕНА.', 'ЗАРЯД 99%.', 'ЛЮБЛЮ ТАПКИ.', 'Я НЕ ПРЕДАТЕЛЬ.', 'DOOM ЗАПУЩЕН НА ЧАЙНИКЕ.', 'ПРОСНИТЕСЬ И ПОЙТЕ.'];
+const Crew = {
+  robots: [], progs: [], bubbles: [],
+  /* ---------- роботы ---------- */
+  robotCount() { return (Game.upg.intern ? 1 : 0) + (Game.upg.robots2 ? 2 : 0); },
+  sync() {
+    while (this.robots.length < this.robotCount()) { const i = this.robots.length, m = makeRobot(i); Game.scene.add(m.root); this.robots.push({ m, i, x: 0, z: 0, yaw: 0, path: [], state: 'idle', wait: 1 + i, target: null, t: 0 }); }
+    this.robots.forEach((r) => this.home(r));
+    const n = (Game.upg.team ? 3 : 0) + (Game.upg.team2 ? 3 : 0);
+    while (this.progs.length < n) this.addProg(this.progs.length);
+  },
+  clear() { this.robots.forEach((r) => Game.scene.remove(r.m.root)); this.robots = []; this.progs.forEach((p) => { World.houseG.remove(p.desk); World.houseG.remove(p.m.root); World.inter.splice(World.inter.indexOf(p.it), 1); const c = World.areas.house.cols; c.splice(c.indexOf(p.col), 1); }); this.progs = []; this.bubbles.forEach((b) => b.s.parent && b.s.parent.remove(b.s)); this.bubbles = []; },
+  charger() { const A = World.areas.basement; return [BASE_X + 0.6, A.bounds[3] - 0.1]; },
+  home(r) { const [x, z] = this.charger(); r.x = x + r.i * 0.5; r.z = z - r.i * 0.45; r.path = []; r.state = 'idle'; r.target = null; r.wait = 2 + r.i * 1.5; },
+  // маршрут: по коридору у лестницы до нужного прохода, потом вдоль прохода
+  route(r, tx, tz) { const cx = BASE_X + 2.85; if (Math.abs(r.z - tz) < 0.15) return [[tx, tz]]; return [[cx, r.z], [cx, tz], [tx, tz]]; },
+  aislePoint() { const L = BASEMENT_LEVELS[World.basementLevel], c = R.int(L.cols), rw = R.int(L.rows), [x, z] = World.slotPos(c, rw); return [x + R.range(-0.4, 0.4), z + 0.95]; },
+  updateRobots(dt, t) {
+    const here = Game.area === 'basement';
+    for (const r of this.robots) {
+      const m = r.m;
+      if (r.state !== 'fix' && r.state !== 'go') {
+        const s = Object.values(Game.servers).find((q) => q.frozen && !this.robots.some((o) => o.target === q));
+        if (s) { const [x, z] = World.slotPos(s.c, s.r); r.target = s; r.state = 'go'; r.path = this.route(r, x, z + 0.85); if (here) this.say(m.root, R.pick(['ВИЖУ ДЫМ!', 'ЕДУ ЧИНИТЬ.', 'ТРЕВОГА. БИП.'])); }
+        else if (r.path.length === 0) { r.wait -= dt; if (r.wait <= 0) { r.wait = R.range(3, 7); if (Math.random() < 0.3) { const [x, z] = this.charger(); r.path = this.route(r, x + r.i * 0.5, z - r.i * 0.45); } else { const [x, z] = this.aislePoint(); r.path = this.route(r, x, z); } } }
+      }
+      if (r.target && !r.target.frozen && r.state !== 'idle') { r.state = 'idle'; r.target = null; r.path = []; } // Габен успел пнуть сам
+      if (r.path.length) {
+        const [px, pz] = r.path[0], dx = px - r.x, dz = pz - r.z, d = Math.hypot(dx, dz), sp = r.state === 'go' ? 2.2 : 1.1;
+        if (d < 0.06) { r.path.shift(); if (!r.path.length && r.state === 'go') { r.state = 'fix'; r.t = 2.5; } }
+        else { r.x += dx / d * Math.min(d, sp * dt); r.z += dz / d * Math.min(d, sp * dt); r.yaw += angDiff(Math.atan2(dx, dz), r.yaw) * Math.min(1, dt * 8); }
+      }
+      if (r.state === 'fix') {
+        r.yaw += angDiff(Math.PI, r.yaw) * Math.min(1, dt * 8); r.t -= dt;
+        m.arms[0].rotation.x = -1.4 + Math.sin(t * 18) * 0.4; m.arms[1].rotation.x = -1.2 + Math.cos(t * 18) * 0.4; m.broom.visible = false;
+        if (here && Math.random() < dt * 3) Sfx.play('click');
+        if (r.t <= 0) { r.target.frozen = false; r.target.ft = 0; r.target = null; r.state = 'idle'; r.wait = 2; if (here) { Sfx.play('kick'); this.say(m.root, R.pick(ROBOT_LINES)); } }
+      } else { m.broom.visible = r.state === 'idle'; m.arms[0].rotation.x = 0; m.arms[1].rotation.x = r.path.length || r.state === 'go' ? -0.3 : Math.sin(t * 5 + r.i) * 0.5; }
+      m.root.position.set(r.x, Math.abs(Math.sin(t * 9 + r.i)) * (r.path.length ? 0.03 : 0), r.z); m.root.rotation.y = r.yaw;
+      m.body.rotation.x = r.path.length ? 0.12 : 0; m.ant.material = (t * 2 + r.i) % 1 < 0.5 ? glowMat(0xff4a3a) : glowMat(0x551010);
+      m.eyes.forEach((e) => { e.scale.y = (t + r.i * 1.3) % 4 < 0.15 ? 0.2 : 1; });
+    }
+  },
+  /* ---------- программисты ---------- */
+  addProg(i) {
+    const [x, z, ry] = PROG_SPOTS[i], g = World.houseG, desk = makeDesk(g, x, z, ry), m = makeProgrammer(i + 3);
+    // сидит на стуле перед столом, лицом к монитору
+    const dz = ry === 0 ? -0.55 : 0.55; m.root.position.set(x, 0, z + dz); m.root.rotation.y = ry; g.add(m.root);
+    const col = [x - 0.68, x + 0.68, Math.min(z, z + dz * 1.3) - 0.35, Math.max(z, z + dz * 1.3) + 0.35]; World.areas.house.cols.push(col);
+    const fz = z + dz * 2.1, name = PROG_NAMES[i];
+    const p = { m, desk, col, name, i, sayT: R.range(4, 12) };
+    p.it = World.addInter('house', x, fz, 0.9, () => `E — Поговорить: ${name}${Game.dev ? ' (пишет «' + Game.dev.name + '»)' : ''}`, () => { this.say(m.root, R.pick(PROG_LINES), 1.75); Sfx.play('voiceHi'); });
+    this.progs.push(p);
+  },
+  updateProgs(dt, t) {
+    const busy = !!Game.dev, here = Game.area === 'house';
+    if (busy && this.progs.length) { const tex = TEX.code; if (tex) tex.offset.y = (tex.offset.y + dt * 0.25) % 1; }
+    for (const p of this.progs) {
+      const m = p.m, k = t * 14 + p.i * 2;
+      if (busy) { m.arms[0].rotation.x = -1.1 + Math.sin(k) * 0.08; m.arms[1].rotation.x = -1.1 + Math.sin(k + 1.7) * 0.08; m.head.rotation.x = 0.08 + Math.sin(t * 3 + p.i) * 0.03; m.torso.rotation.x = 0.08; m.root.rotation.z = 0; }
+      else { const sip = (t * 0.3 + p.i * 0.37) % 1 < 0.15; m.arms[0].rotation.x = -1.1; m.arms[1].rotation.x = sip ? -2.4 : -0.6; m.head.rotation.x = -0.1; m.torso.rotation.x = -0.12; m.head.rotation.y = Math.sin(t * 0.5 + p.i) * 0.5; }
+      if (here) { p.sayT -= dt; if (p.sayT <= 0) { p.sayT = R.range(10, 22); if (Math.random() < 0.6) this.say(m.root, R.pick(PROG_LINES), 1.75); } }
+    }
+  },
+  say(obj, text, h = 1.7) { const s = bubble(text); s.position.set(0, h, 0); obj.add(s); this.bubbles.push({ s, t: 2.6 }); },
+  // геймтестеры: пока идёт разработка — играют и комментируют, без работы — болтают
+  updateTesters(dt, t) {
+    const busy = !!Game.dev, here = Game.area === 'house';
+    for (const m of World.testers || []) {
+      const k = t * (busy ? 16 : 3) + m.ph;
+      m.arms[0].rotation.x = -1.15 + Math.sin(k) * (busy ? 0.06 : 0.02); m.arms[1].rotation.x = -1.15 + Math.sin(k + 1.3) * (busy ? 0.06 : 0.02);
+      m.torso.rotation.x = busy ? 0.12 + Math.sin(t * 2 + m.ph) * 0.04 : -0.08; m.head.rotation.y = busy ? Math.sin(t * 1.5 + m.ph) * 0.15 : Math.sin(t * 0.6 + m.ph) * 0.6;
+      m.pad.rotation.z = busy ? Math.sin(t * 3 + m.ph) * 0.25 : 0; m.body.position.y = busy && Math.sin(t * 0.9 + m.ph) > 0.97 ? 0.05 : 0;
+      if (here) { m.sayT -= dt; if (m.sayT <= 0) { m.sayT = R.range(14, 26); if (Math.random() < 0.6) this.say(m.root, busy ? R.pick(['Баг!', 'Ещё баг!', 'Это фича?', 'Сохранился!', 'Записал.', 'Норм!', `«${Game.dev.name}» — огонь!`]) : R.pick(m.o.lines), 1.85); } }
+    }
+  },
+  update(dt, t) {
+    this.updateRobots(dt, t); this.updateProgs(dt, t); this.updateTesters(dt, t);
+    for (const b of this.bubbles) { b.t -= dt; b.s.position.y += dt * 0.05; if (b.t <= 0 && b.s.parent) { b.s.parent.remove(b.s); b.s.material.map.dispose(); } }
+    this.bubbles = this.bubbles.filter((b) => b.t > 0);
   },
 };
 
@@ -55422,21 +55793,33 @@ const UPGRADES = [
   { id: 'cool', name: 'Вентилятор с рынка', desc: 'Сервера зависают вдвое реже.', price: 1200 },
   { id: 'team', name: 'Команда программистов', desc: 'Три бородача в соседней комнате. Игры делаются в 1,6 раза быстрее, качество +5.', price: 3000 },
   { id: 'market', name: 'Маркетинг', desc: 'Плакаты «ИГРА ВЫШЛА» на всех заборах. +30% фанатов от релизов.', price: 6000 },
-  { id: 'intern', name: 'Робот-стажёр', desc: 'Сам ставит купленные сервера на свободные места и пинает зависшие (через 6 с).', price: 9000 },
+  { id: 'backpack', name: 'Рюкзак-переноска', desc: 'Габен носит 6 коробок вместо 3: три в руках, три за спиной.', price: 900 },
+  { id: 'intern', name: 'Робот-стажёр', desc: 'Живёт в подвале у зарядки. Сам едет к зависшему серверу и чинит его, а в свободное время подметает.', price: 9000 },
   { id: 'team2', name: 'Ещё больше бород', desc: 'Студия на 40 человек. Игры ещё в 1,6 раза быстрее, качество +8.', price: 70000 },
   { id: 'cool2', name: 'Жидкий азот', desc: 'Сервера зависают в 4 раза реже, чем с вентилятором.', price: 45000 },
+  { id: 'robots2', name: 'Бригада роботов', desc: 'Ещё два робота-стажёра. Нужен первый робот.', price: 35000, need: 'intern' },
   { id: 'market2', name: 'Мемы про HL3', desc: 'Интернет сам рекламирует тебя. Ещё +60% фанатов от релизов.', price: 120000 },
-  { id: 'deck', name: 'Пар-Колода', desc: 'Портативная приставка: в ПАР играют даже в туалете. Аудитория +25%.', price: 250000 },
+  { id: 'deck', name: 'Steam Deck', desc: 'Портативная приставка: в Steam играют даже в туалете. Аудитория +25%.', price: 250000 },
 ];
-const GENRES = ['Шутер', 'Головоломка', 'Хоррор', 'Симулятор', 'Стратегия', 'Гонки', 'Карточная игра'];
-const THEMES = ['Ломы', 'Порталы', 'Зомби', 'Шляпы', 'Козы', 'Хедкрабы', 'Тапки', 'Бороды', 'Котики'];
-const GOOD = { 'Шутер+Ломы': 22, 'Головоломка+Порталы': 25, 'Хоррор+Зомби': 18, 'Хоррор+Хедкрабы': 22, 'Шутер+Шляпы': 18, 'Симулятор+Козы': 24, 'Гонки+Тапки': 20, 'Стратегия+Бороды': 15, 'Симулятор+Котики': 15, 'Головоломка+Котики': 12, 'Шутер+Зомби': 14 };
-const BAD = { 'Головоломка+Зомби': -10, 'Гонки+Бороды': -12, 'Хоррор+Котики': -14, 'Стратегия+Тапки': -8, 'Симулятор+Хедкрабы': -10 };
+// предметы для подвала: покупаются на компе во вкладке «Подвал» и появляются у лестницы
+const BASE_ITEMS = [
+  { id: 'cola', name: 'Автомат «Steam-кола»', desc: 'Газировка за $5: Габен 20 секунд бегает в 1,4 раза быстрее. И громко рыгает.', price: 300 },
+  { id: 'bag', name: 'Груша с лицом варижки', desc: 'Висит у лестницы. Ударить — рейтинг +1 (раз в 45 с). Очень успокаивает.', price: 800 },
+  { id: 'coffee', name: 'Кофемашина', desc: 'Кофе раз в минуту: игры делаются в 1,5 раза быстрее 40 с. Складывается с пиццей.', price: 2500 },
+  { id: 'aquarium', name: 'Аквариум с хедкрабом', desc: 'Хедкраб-талисман: +3% к доходу с фанатов. Его можно покормить.', price: 5000 },
+  { id: 'disco', name: 'Диско-шар', desc: 'Серверам веселее: +5% к доходу и рейтинг понемногу растёт сам.', price: 15000 },
+];
+const GENRES = ['Шутер', 'Головоломка', 'Хоррор', 'Симулятор', 'Стратегия', 'Гонки', 'Карточная игра', 'Королевская битва'];
+const THEMES = ['Ломы', 'Порталы', 'Зомби', 'Шляпы', 'Козы', 'Хедкрабы', 'Тапки', 'Бороды', 'Котики', 'Гуси', 'Кубы'];
+const GOOD = { 'Шутер+Ломы': 22, 'Головоломка+Порталы': 25, 'Хоррор+Зомби': 18, 'Хоррор+Хедкрабы': 22, 'Шутер+Шляпы': 18, 'Симулятор+Козы': 24, 'Гонки+Тапки': 20, 'Стратегия+Бороды': 15, 'Симулятор+Котики': 15, 'Головоломка+Котики': 12, 'Шутер+Зомби': 14, 'Симулятор+Гуси': 22, 'Симулятор+Кубы': 20, 'Королевская битва+Шляпы': 16, 'Королевская битва+Котики': 14, 'Стратегия+Кубы': 12 };
+const BAD = { 'Головоломка+Зомби': -10, 'Гонки+Бороды': -12, 'Хоррор+Котики': -14, 'Стратегия+Тапки': -8, 'Симулятор+Хедкрабы': -10, 'Головоломка+Гуси': -8, 'Королевская битва+Бороды': -6 };
 const SPECIAL = [
+  { id: 'sanya', name: 'Саня и Антип: Игра', need: 2, req: 'sanyaTV', mult: 2.5, q: 95, desc: 'Игра по сериалу Leo. Фанаты сериала ждут.' },
   { id: 'hl3', name: 'Half-Life 3', need: 4, mult: 3, q: 97, desc: 'Её ждут все. Наконец-то.' },
   { id: 'tf3', name: 'Team Fortress 3', need: 5, mult: 1.6, q: 85, desc: 'Продолжение про шляпы.' },
   { id: 'portal3', name: 'Portal 3', need: 6, mult: 2.2, q: 94, desc: 'Тортик обещаем.' },
   { id: 'l4d3', name: 'Left 4 Dead 3', need: 7, mult: 2, q: 88, desc: 'Зомби соскучились.' },
+  { id: 'dota3', name: 'Dota 3', need: 6, mult: 2.2, q: 90, desc: 'Ну теперь-то точно будет три.' },
   { id: 'artifact2', name: 'Artifact 2', need: 8, mult: 0.2, q: 8, desc: 'Карточная игра. Что может пойти не так?' },
   { id: 'hl3real', name: 'Half-Life 3 (честно)', need: 99, mult: 0, q: 0, desc: 'В этот раз точно третья.' },
 ];
@@ -55471,28 +55854,32 @@ const Game = {
   /* ---------- состояние ---------- */
   reset() {
     this.money = 300; this.fans = 40; this.market = 150; this.rep = 50; this.time = 0;
-    this.games = []; this.dev = null; this.stock = [1, 0, 0, 0, 0]; this.upg = {}; this.hats = []; this.hat = null;
+    this.games = []; this.dev = null; this.pile = [0]; this.inv = []; this.invSel = 0; this.items = {}; this.suitOn = false; this.tvEp = 0; this.manT = R.range(200, 320); this.coffeeT = 0; this.coffeeCd = 0; this.colaT = 0; this.bagCd = 0; this.bagSwing = 0; this.upg = {}; this.hats = []; this.hat = null;
     this.mails = []; this.mailT = 40; this.firstAcc = false; this.saleCd = 0; this.sales = 0; this.pizzaCd = 0; this.pizzaT = 0;
     this.quest = 0; this.bought = 0; this.flags = {}; this.won = false; this.overT = 0; this.boost = 0; this.paperT = 0; this.fanT = 0;
     for (const s of Object.values(this.servers || {})) this.scene.remove(s.mesh.g);
     this.servers = {}; if (World.basementLevel) World.buildBasement(0);
     World.shelf.forEach((b) => World.shelfG.remove(b)); World.shelf = [];
     wearHat(this.player.model, null);
+    if (this.suitman) this.removeMan(); setSuit(this.player.model, false);
+    Crew.clear(); World.buildBasement(0); World.drawPile(this.pile); setCarry(this.player.model, this.inv, 0); this.player.model.pack.visible = false;
   },
   start(load) {
     this.reset(); let ok = false;
     if (load) ok = this.load();
     UI.hideTitle(); this.state = 'play';
-    if (!ok) { this.goto('house', -1.5, -1.8, 0, true); Cut.play(Scenes.intro(), () => { UI.toast('Задача: спустись в подвал (серая дверь «ПОДВАЛ») и поставь сервер.', 'good', 6); this.camYaw = Math.PI * 0.8; }); }
+    if (!ok) { this.goto('house', -1.5, -1.8, 0, true); Cut.play(Scenes.intro(), () => { UI.toast('Задача: возьми коробку с сервером у входной двери (E), отнеси в подвал (серая дверь «ПОДВАЛ») и поставь.', 'good', 7); this.camYaw = Math.PI * 0.8; }); }
     else { this.goto('house', -1.5, -1.8, 0, true); UI.toast('С возвращением, Габен!', 'good'); }
   },
   cap() { let c = 0; for (const s of Object.values(this.servers)) if (!s.frozen) c += TIERS[s.tier].cap; return c; },
   online() { return Math.min(this.fans, this.cap()); },
   hatMult() { return 1 + this.hats.reduce((a, id) => a + [0.05, 0.1, 0.15, 0.25, 0.5][HATS.findIndex((h) => h.id === id)], 0); },
   gameIncome() { let s = 0; for (const g of this.games) s += g.pop * 0.003 * Math.exp(-(this.time - g.at) / 150); return s; },
-  income() { return this.online() * INCOME_PER_FAN * this.hatMult() + this.gameIncome(); },
+  itemMult() { return (this.items.aquarium ? 1.03 : 1) * (this.items.disco ? 1.05 : 1); },
+  income() { return this.online() * INCOME_PER_FAN * this.hatMult() * this.itemMult() + this.gameIncome(); },
+  invCap() { return this.upg.backpack ? 6 : 3; },
   load01() { const c = this.cap(); return c ? this.fans / c : this.fans > 0 ? 9 : 0; },
-  speedMult() { return (this.upg.team ? 1.6 : 1) * (this.upg.team2 ? 1.6 : 1) * (this.pizzaT > 0 ? 2 : 1); },
+  speedMult() { return (this.upg.team ? 1.6 : 1) * (this.upg.team2 ? 1.6 : 1) * (this.pizzaT > 0 ? 2 : 1) * (this.coffeeT > 0 ? 1.5 : 1); },
 
   /* ---------- зоны ---------- */
   goto(area, x, z, yaw, instant) {
@@ -55506,11 +55893,12 @@ const Game = {
       basement: { bg: 0x0e0c0a, fog: [0x0e0c0a, 8, 30], hemi: 0.35, sun: 0, amb: 'basement' },
       street: { bg: 0x8cc4f0, fog: [0x8cc4f0, 30, 110], hemi: 1.1, sun: 2.4, amb: 'street' },
       space: { bg: 0x02030a, fog: null, hemi: 0.15, sun: 0, amb: 'none' },
+      show: { bg: 0x8cc4f0, fog: [0x8cc4f0, 30, 110], hemi: 1.1, sun: 2.4, amb: 'street' },
       stage: { bg: 0x08080c, fog: [0x08080c, 20, 60], hemi: 0.35, sun: 0, amb: 'none' },
       sea: { bg: 0xffc890, fog: [0xffc890, 60, 300], hemi: 1.1, sun: 2, amb: 'none' },
     }[name];
     sc.background = new THREE.Color(env.bg); sc.fog = env.fog ? new THREE.Fog(...env.fog) : null; this.hemi.intensity = env.hemi; this.sun.intensity = env.sun;
-    if (name === 'sea') { this.sun.position.set(SEA_X - 60, 40, -100); this.sun.target.position.set(SEA_X, 0, 0); } else { this.sun.position.set(-30, 60, STREET_Z + 40); this.sun.target.position.set(0, 0, STREET_Z); }
+    if (name === 'sea') { this.sun.position.set(SEA_X - 60, 40, -100); this.sun.target.position.set(SEA_X, 0, 0); } else if (name === 'show') { this.sun.position.set(-30, 60, SHOW_Z + 40); this.sun.target.position.set(0, 0, SHOW_Z); } else { this.sun.position.set(-30, 60, STREET_Z + 40); this.sun.target.position.set(0, 0, STREET_Z); }
     Sfx.ambient(env.amb);
   },
   fanCount() { return this.fans < 50 ? 0 : Math.min(28, Math.floor(Math.log10(this.fans) * 5 - 6)); },
@@ -55527,6 +55915,9 @@ const Game = {
     if (this.area === 'street') World.fans.forEach((f) => animFan(f, this.t, 'idle'));
     if (this.player.model.hat && this.player.model.hat.userData.spin) this.player.model.hat.userData.spin.rotation.y += dt * 15;
     if (!UI.modal && Input.hit('KeyE')) { const it = this.nearInter(); if (it && it.act) it.act(); }
+    if (!UI.modal) for (let i = 0; i < 6; i++) if (Input.hit('Digit' + (i + 1)) && i < this.inv.length) { this.invSel = i; this.refreshCarry(); Sfx.play('click'); }
+    Crew.update(dt, this.t); World.animItems(dt, this.t); this.animMan(dt);
+    if (!UI.modal && Input.hit('KeyF') && this.area === 'basement') { const s = this.slotNear(); if (s && s.srv && s.srv.frozen) { Sfx.play('voice'); UI.sub('Габен', '*отдаёт честь* Press F to pay respects. Сервер всё ещё дымит.', 2.5); } }
     if (!UI.modal && Input.hit('Tab')) { if (this.area === 'house') UI.openPC(); else UI.toast('Компьютер стоит в доме, на столе.'); }
     UI.update(dt);
   },
@@ -55539,7 +55930,7 @@ const Game = {
     const sy = Math.sin(this.camYaw), cy = Math.cos(this.camYaw); // вперёд — от камеры к Габену
     if (f) { fx -= sy; fz -= cy; } if (b) { fx += sy; fz += cy; } if (l) { fx -= cy; fz += sy; } if (r) { fx += cy; fz -= sy; }
     const len = Math.hypot(fx, fz), run = Input.down('ShiftLeft') || Input.down('ShiftRight');
-    const sp = (run ? 4.6 : 2.8) * (this.upg.slippers ? 1.5 : 1);
+    const sp = (run ? 4.6 : 2.8) * (this.upg.slippers ? 1.5 : 1) * (this.colaT > 0 ? 1.4 : 1) * (this.suitOn ? 1.3 : 1) * (1 - this.inv.length * 0.05);
     if (len > 0) {
       fx /= len; fz /= len; p.x += fx * sp * dt; p.z += fz * sp * dt;
       const want = Math.atan2(fx, fz); p.yaw += angDiff(want, p.yaw) * Math.min(1, dt * 10);
@@ -55547,6 +55938,7 @@ const Game = {
     } else p.speed = 0;
     this.collide(p, A);
     const m = p.model; m.root.position.set(p.x, 0, p.z); m.root.rotation.y = p.yaw; animGabe(m, dt, p.speed, this.t);
+    if (m.suitOn) m.suit.cape.rotation.x = 0.5 + p.speed * 0.1 + Math.sin(this.t * (6 + p.speed * 2)) * 0.06;
   },
   collide(p, A) {
     const rad = 0.5, cols = A.cols.concat(this.area === 'basement' ? this.serverCols() : []);
@@ -55583,23 +55975,70 @@ const Game = {
       const lim = srv ? 1.15 : 0.85; if (d < lim && (!best || d < best.d)) best = { c, r, d, srv };
     }
     if (!best) return null;
-    const { c, r, srv } = best, top = this.bestStock();
+    const { c, r, srv } = best, top = this.inv.length ? this.inv[this.invSel] : -1;
     let text, act = null;
-    if (srv && srv.frozen) { text = `E — Пнуть тапком: «${TIERS[srv.tier].name}» завис!`; act = () => this.kick(srv); }
+    if (srv && srv.frozen && this.suitOn) { text = 'E — СУПЕР-ПИНОК: чинит все зависшие сервера рядом · F — отдать честь'; act = () => this.superKick(srv); }
+    else if (srv && srv.frozen) { text = `E — Пнуть тапком: «${TIERS[srv.tier].name}» завис! · F — отдать честь`; act = () => this.kick(srv); }
     else if (srv && top > srv.tier) { text = `E — Заменить «${TIERS[srv.tier].name}» на «${TIERS[top].name}» (старый продастся за полцены)`; act = () => this.install(c, r, top); }
     else if (srv) text = `${TIERS[srv.tier].name}: ${fmt(TIERS[srv.tier].cap)} мест. Работает, мигает.`;
     else if (top >= 0) { text = `E — Поставить «${TIERS[top].name}» (+${fmt(TIERS[top].cap)} мест)`; act = () => this.install(c, r, top); }
-    else text = 'Пустое место. Купи сервер на компьютере наверху.';
+    else text = this.pile.length ? 'Пустое место. Коробки с серверами ждут у входной двери наверху.' : 'Пустое место. Купи сервер на компьютере наверху.';
     best.it = { text: () => text, act }; return best;
   },
-  bestStock() { for (let i = TIERS.length - 1; i >= 0; i--) if (this.stock[i] > 0) return i; return -1; },
-  install(c, r, tier, silent) {
+  // забрать коробки из кучи у двери: сначала самые мощные сервера
+  takeBoxes() {
+    if (!this.pile.length) return;
+    if (this.inv.length >= this.invCap()) { Sfx.play('deny'); return UI.toast(`Руки заняты: ${this.inv.length} из ${this.invCap()}. Отнеси коробки в подвал.`); }
+    this.pile.sort((a, b) => b - a); let n = 0;
+    while (this.pile.length && this.inv.length < this.invCap()) { this.inv.push(this.pile.shift()); n++; }
+    this.inv.sort((a, b) => b - a); this.invSel = 0; World.drawPile(this.pile); this.refreshCarry(); Sfx.play('install');
+    UI.toast(`Габен взял ${n} ${n === 1 ? 'коробку' : n < 5 ? 'коробки' : 'коробок'}. Неси в подвал и ставь на жёлтые квадраты (E). 1–${this.inv.length} — выбрать коробку.`, 'good', 5);
+  },
+  refreshCarry() { this.invSel = clamp(this.invSel, 0, Math.max(0, this.inv.length - 1)); setCarry(this.player.model, this.inv, this.invSel); this.player.model.pack.visible = !!this.upg.backpack; },
+  install(c, r, tier, silent, free) {
     const key = c + ',' + r, old = this.servers[key];
     if (old) { this.money += TIERS[old.tier].price / 2; this.scene.remove(old.mesh.g); }
-    this.stock[tier]--; const mesh = makeServer(tier), [x, z] = World.slotPos(c, r); mesh.g.position.set(x, 2.5, z); this.scene.add(mesh.g);
+    if (!free) { const i = this.inv[this.invSel] === tier ? this.invSel : this.inv.indexOf(tier); if (i >= 0) this.inv.splice(i, 1); this.refreshCarry(); }
+    const mesh = makeServer(tier), [x, z] = World.slotPos(c, r); mesh.g.position.set(x, 2.5, z); this.scene.add(mesh.g);
     this.servers[key] = { c, r, tier, mesh, frozen: false, ft: 0, drop: 0 };
     if (!silent) { Sfx.play('install'); UI.toast(`Поставлен «${TIERS[tier].name}». Мест на серверах: ${fmt(this.cap())}`, 'good'); }
     if (this.quest === 0) this.nextQuest();
+  },
+  superKick(s) {
+    let n = 0; const [x0, z0] = World.slotPos(s.c, s.r);
+    for (const q of Object.values(this.servers)) { if (!q.frozen) continue; const [x, z] = World.slotPos(q.c, q.r); if (dist2(x, z, x0, z0) < 6) { q.frozen = false; q.ft = 0; n++; } }
+    Sfx.play('kick'); Sfx.play('whoosh'); this.player.model.legs[1].rotation.x = -1.5; UI.sub('Габен', R.pick(['СУПЕР-ПИНОК!', 'ЗА Steam!', 'Ягодка, смотри!']), 1.6); UI.toast(`Супер-пинок починил серверов: ${n}`, 'good');
+  },
+  wardrobe() {
+    if (!this.flags.suit) return Cut.play(Scenes.suit(), () => { this.flags.suit = true; this.suitOn = true; setSuit(this.player.model, true); UI.toast('Супер-костюм надет: бег ×1,3 и супер-пинок по зависшим серверам. Снять — снова у шкафа.', 'good', 6); });
+    this.suitOn = !this.suitOn; setSuit(this.player.model, this.suitOn); Sfx.play('whoosh'); UI.sub('Габен', this.suitOn ? 'Супер-костюм снова на мне!' : 'Побуду пока обычным Габеном.', 2);
+  },
+  watchTV() {
+    const ep = this.tvEp, first = !this.flags.sanyaTV;
+    Cut.play(Scenes.sanya(ep), () => { this.tvEp++; this.flags.sanyaTV = true; World.drawTV(this.tvEp % 5); this.rep = Math.min(100, this.rep + 1); if (first) UI.toast('Габен стал фанатом сериала. На компьютере открылось продолжение «Саня и Антип: Игра» (после 2 игр).', 'good', 7); });
+  },
+  crowbar() { Sfx.play('click'); this.player.model.arms[1].rotation.x = -2; UI.sub('Габен', R.pick(['Хорошая монтировка. Почти как в молодости.', 'Ей можно открыть всё. Кроме Half-Life 3.', 'Лом — оружие учёного. Повешу обратно.', 'Один раз ударил хедкраба — до сих пор стыдно.']), 3); },
+  talkZhdun() { Sfx.play('voice'); UI.sub('Ждун', this.flags.hl3 ? '…четвёртая вышла. Жду третью.' : this.games.length > 5 ? '…столько игр. А я всё жду.' : '…жду.', 3); },
+  // человек в костюме с чемоданом появляется где-нибудь в доме или на улице
+  spawnMan() {
+    const spots = [['house', 0.3, 2.9, Math.PI], ['house', -5.2, -0.5, Math.PI / 2], ['street', -12.5, STREET_Z + 1, 0.4], ['street', 12, STREET_Z - 1, -0.6]], [area, x, z, ry] = R.pick(spots);
+    const m = makeSuitMan(); m.root.position.set(x, 0, z); m.root.rotation.y = ry; this.scene.add(m.root);
+    const it = World.addInter(area, x, z, 1.4, () => 'E — Поговорить с человеком в костюме', () => this.talkMan());
+    this.suitman = { m, it, area, t: 150 };
+    UI.toast(area === 'house' ? 'Где-то в доме кто-то поправил галстук…' : 'С улицы доносится: «Проснитесь и пойте…»', '', 5);
+  },
+  animMan(dt) {
+    const s = this.suitman; if (!s) { this.manT -= dt; if (this.manT <= 0 && this.quest >= 4 && this.state === 'play') { this.manT = R.range(260, 420); this.spawnMan(); } return; }
+    s.t -= dt; const p = this.player, r = s.m.root, ang = Math.atan2(p.x - r.position.x, p.z - r.position.z);
+    s.m.head.rotation.y = clamp(angDiff(ang, r.rotation.y), -1, 1); s.m.body.children[s.m.body.children.length - 1].rotation.z = 0.08;
+    if (s.t <= 0) this.removeMan();
+  },
+  removeMan() { const s = this.suitman; this.scene.remove(s.m.root); World.inter.splice(World.inter.indexOf(s.it), 1); this.suitman = null; },
+  talkMan() {
+    const gift = Math.max(2000, Math.round(this.income() * 40)); Sfx.play('voice');
+    UI.sub('Человек в костюме', 'Проснитесь и пойте, мистер Габен. Проснитесь и… пойте.', 3.2);
+    setTimeout(() => { if (this.state !== 'play') return; UI.sub('Человек в костюме', 'Не то чтобы я намекал, что вы спали на работе. Вот. Время… покажет.', 3.4); }, 3200);
+    setTimeout(() => { if (!this.suitman) return; this.money += gift; this.removeMan(); Sfx.play('whoosh'); Sfx.play('cash'); UI.toast(`Человек исчез. Остался чемодан: ${money(gift)}`, 'good', 5); }, 6600);
   },
   kick(s) { s.frozen = false; s.ft = 0; Sfx.play('kick'); UI.toast(['Пинок тапком — лучший ремонт.', 'Сервер ожил. Тапок тоже в порядке.', 'Включил и выключил. В смысле, пнул.'][R.int(3)], 'good'); const m = this.player.model; m.legs[1].rotation.x = -1.3; },
   layoutServers() { for (const s of Object.values(this.servers)) { const [x, z] = World.slotPos(s.c, s.r); s.mesh.g.position.set(x, 0, z); } },
@@ -55623,7 +56062,7 @@ const Game = {
     const rk = 0.5 + this.rep / 100, cap = this.cap(), load = this.load01();
     const M = this.market * (this.upg.deck ? 1.25 : 1);
     if (this.fans < M) this.fans += (M - this.fans) * 0.02 * rk * (load > 1 ? 0.25 : 1) * dt;
-    if (load > 1.15 && this.fans > 50) { this.fans -= this.fans * 0.003 * dt; this.rep = Math.max(0, this.rep - 0.15 * dt); this.overT += dt; if (this.overT > 25) { this.overT = 0; UI.toast('⚠ ПАР лагает: фанатов больше, чем мест на серверах. Рейтинг падает!', 'warn', 5); Sfx.play('alarm'); } }
+    if (load > 1.15 && this.fans > 50) { this.fans -= this.fans * 0.003 * dt; this.rep = Math.max(0, this.rep - 0.15 * dt); this.overT += dt; if (this.overT > 25) { this.overT = 0; UI.toast('⚠ Steam лагает: фанатов больше, чем мест на серверах. Рейтинг падает!', 'warn', 5); Sfx.play('alarm'); } }
     else if (load <= 1) this.rep = Math.min(100, this.rep + 0.02 * dt);
     this.money += this.income() * dt;
     // зависания серверов
@@ -55631,10 +56070,13 @@ const Game = {
     let frozeNow = false;
     for (const s of Object.values(this.servers)) {
       if (!s.frozen && Math.random() < fr * dt) { s.frozen = true; s.ft = 0; frozeNow = true; }
-      if (s.frozen) { s.ft += dt; if (this.upg.intern && s.ft > 6) { s.frozen = false; s.ft = 0; } }
+      if (s.frozen) s.ft += dt;
     }
-    if (frozeNow && !this.upg.intern) { UI.toast('Сервер в подвале завис и дымит! Спустись и пни его тапком (E).', 'warn', 5); Sfx.play('alarm'); }
-    if (this.upg.intern) { for (let i = 0; i < 5; i++) while (this.stock[i] > 0) { const fs = this.freeSlot(); if (!fs) break; this.install(fs[0], fs[1], i, true); } }
+    if (frozeNow && (!Crew.robots.length || this.area === 'basement')) { UI.toast(Crew.robots.length ? 'Сервер завис — робот-стажёр уже едет чинить.' : 'Сервер в подвале завис и дымит! Спустись и пни его тапком (E).', 'warn', 5); Sfx.play('alarm'); }
+    if (this.coffeeT > 0) this.coffeeT -= dt; if (this.coffeeCd > 0) this.coffeeCd -= dt; if (this.colaT > 0) this.colaT -= dt; if (this.bagCd > 0) this.bagCd -= dt;
+    if (this.items.disco) this.rep = Math.min(100, this.rep + 0.01 * dt);
+    if (!this.flags.m9000 && this.fans > 9000) { this.flags.m9000 = true; Sfx.play('fanfare'); UI.toast('ФАНАТОВ… БОЛЬШЕ 9000!!!', 'good', 5); UI.sub('Габен', 'Сколько там фанатов? БОЛЬШЕ ДЕВЯТИ ТЫСЯЧ!', 3); }
+    if (!this.flags.stonks && this.money >= 1e6) { this.flags.stonks = true; Sfx.play('cash'); UI.toast('📈 STONKS. Первый миллион на счету.', 'good', 5); }
     // разработка
     if (this.dev) {
       const d = this.dev; if (!d.stuck) d.p += dt * this.speedMult();
@@ -55653,15 +56095,28 @@ const Game = {
   },
   nextQuest() {
     this.quest++;
-    const msg = ['', 'Отлично! Теперь поднимись к компьютеру (Tab или E у стола) и купи ещё сервер.', 'Теперь на компьютере во вкладке «Создать игру» начни свою первую игру.', 'Игра в разработке. Пока ждёшь — следи за подвалом и письмами.', 'Первая игра вышла! Фанатов больше — ставь больше серверов. Цель: купить яхту за $5 млн.'][this.quest];
+    const msg = ['', 'Отлично! Теперь поднимись к компьютеру (Tab или E у стола) и купи ещё сервер. Курьер оставит его у двери.', 'Теперь на компьютере во вкладке «Создать игру» начни свою первую игру.', 'Игра в разработке. Пока ждёшь — следи за подвалом и письмами.', 'Первая игра вышла! Фанатов больше — ставь больше серверов. Цель: купить яхту за $5 млн.'][this.quest];
     if (msg) UI.toast(msg, 'good', 6);
   },
-  buyServer(tier) { const t = TIERS[tier]; if (this.money < t.price) return Sfx.play('deny'); this.money -= t.price; this.stock[tier]++; this.bought++; Sfx.play('buy'); UI.toast(this.upg.intern ? `${t.name} куплен — робот-стажёр уже несёт его в подвал.` : `${t.name} куплен и ждёт в подвале. Спустись и поставь (E на жёлтом квадрате).`); },
+  buyServer(tier) { const t = TIERS[tier]; if (this.money < t.price) return Sfx.play('deny'); this.money -= t.price; this.pile.push(tier); this.bought++; World.drawPile(this.pile); Sfx.play('buy'); UI.toast(`${t.name} куплен. Курьер оставил коробку у входной двери — забери её (E) и отнеси в подвал.`); },
+  buyItem(id) {
+    const it = BASE_ITEMS.find((x) => x.id === id); if (!it || this.items[id] || this.money < it.price) return Sfx.play('deny');
+    this.money -= it.price; this.items[id] = true; this.rebuildBasement(); Sfx.play('install'); UI.toast(`«${it.name}» стоит в подвале у лестницы.`, 'good');
+  },
+  rebuildBasement() { World.buildBasement(World.basementLevel); this.layoutServers(); Crew.sync(); },
+  drinkCoffee() { if (this.coffeeCd > 0) return Sfx.play('deny'); this.coffeeCd = 60; this.coffeeT = 40; Sfx.play('eat'); this.player.model.talk = 1.2; UI.toast(this.dev ? 'Кофе! Разработка в 1,5 раза быстрее 40 секунд.' : 'Кофе! Если сейчас делать игру — пойдёт быстрее (40 с).', 'good'); },
+  drinkCola() { if (this.money < 5) return Sfx.play('deny'); this.money -= 5; this.colaT = 20; Sfx.play('pop'); setTimeout(() => Sfx.play('horn'), 600); UI.sub('Габен', R.pick(['*БУУУРП*. Пардон.', 'Освежает. *рыг*', 'Steam-кола: вкус пара.']), 2.2); },
+  punchBag() { this.bagSwing = 0.6; Sfx.play('bonk'); this.player.model.arms[1].rotation.x = -1.6; if (this.bagCd > 0) return UI.sub('Груша', 'ой… опять…', 1.5); this.bagCd = 45; this.rep = Math.min(100, this.rep + 1); UI.sub('Груша', R.pick(['ой!', 'я больше не буду воровать акки!', 'за что?!']), 2); },
+  feedCrab() { Sfx.play('eat'); UI.sub('Хедкраб', R.pick(['*довольно щёлкает*', '*пытается прыгнуть на голову, ударяется о стекло*', '*ест крошки от пиццы*']), 2.5); },
   buyUpgrade(id) {
-    if (id === 'dig') { const n = World.basementLevel + 1, L = BASEMENT_LEVELS[n]; if (!L || this.money < L.price) return Sfx.play('deny'); this.money -= L.price; World.buildBasement(n); this.layoutServers(); if (this.area === 'basement') this.goto('basement', BASE_X + 1.6, 0, Math.PI / 2, true); Sfx.play('install'); return UI.toast(`Подвал раскопан: теперь ${L.cols * L.rows} мест под сервера. Соседи жалуются на шум лопаты.`, 'good'); }
+    if (id === 'dig') { const n = World.basementLevel + 1, L = BASEMENT_LEVELS[n]; if (!L || this.money < L.price) return Sfx.play('deny'); this.money -= L.price; World.buildBasement(n); this.layoutServers(); Crew.sync(); if (this.area === 'basement') this.goto('basement', BASE_X + 1.6, 0, Math.PI / 2, true); Sfx.play('install'); return UI.toast(`Подвал раскопан: теперь ${L.cols * L.rows} мест под сервера. Соседи жалуются на шум лопаты.`, 'good'); }
     if (id === 'yacht') { if (this.money < YACHT_PRICE) return Sfx.play('deny'); this.money -= YACHT_PRICE; UI.closeModal(true); this.won = true; this.save(); return Cut.play(Scenes.ending(), () => UI.victory()); }
-    const u = UPGRADES.find((x) => x.id === id); if (!u || this.upg[id] || this.money < u.price) return Sfx.play('deny');
-    this.money -= u.price; this.upg[id] = true; Sfx.play('buy'); UI.toast(`Куплено: ${u.name}`, 'good');
+    const u = UPGRADES.find((x) => x.id === id); if (!u || this.upg[id] || (u.need && !this.upg[u.need]) || this.money < u.price) return Sfx.play('deny');
+    this.money -= u.price; this.upg[id] = true; Sfx.play('buy');
+    const msg = { team: 'Три программиста въехали и сели за столы у окна.', team2: 'Ещё три программиста сели у стены. Бороды на любой вкус.', intern: 'Робот-стажёр стоит у зарядки в подвале. Будет чинить зависшие сервера.', robots2: 'В подвале теперь бригада из трёх роботов.', cool: 'Под потолком подвала крутятся вентиляторы.', cool2: 'В подвале стоят баллоны с азотом.', backpack: 'У Габена рюкзак: теперь он носит 6 коробок.' }[id];
+    UI.toast(msg || `Куплено: ${u.name}`, 'good', 5);
+    if (['cool', 'cool2', 'intern', 'robots2'].includes(id)) this.rebuildBasement(); else Crew.sync();
+    this.refreshCarry();
   },
   buyHat(id) { const h = HATS.find((x) => x.id === id); if (this.hats.includes(id)) { this.hat = this.hat === id ? null : id; wearHat(this.player.model, this.hat); return; } if (this.money < h.price) return Sfx.play('deny'); this.money -= h.price; this.hats.push(id); this.hat = id; wearHat(this.player.model, id); Sfx.play('cash'); UI.toast(`${h.name} надета. Шляпы приносят деньги — это наука.`, 'good'); },
 
@@ -55682,7 +56137,7 @@ const Game = {
     const d = this.dev; this.dev = null; const n = this.games.length, sp = SPECIAL.find((s) => s.id === d.special);
     let q;
     if (sp) q = sp.q + R.range(-3, 3);
-    else q = 35 + R.range(-15, 25) + (GOOD[d.genre + '+' + d.theme] || 0) + (BAD[d.genre + '+' + d.theme] || 0) + (d.genre === 'Карточная игра' ? -12 : 0) + (this.upg.team ? 5 : 0) + (this.upg.team2 ? 8 : 0);
+    else q = 35 + R.range(-15, 25) + (GOOD[d.genre + '+' + d.theme] || 0) + (BAD[d.genre + '+' + d.theme] || 0) + (d.genre === 'Карточная игра' ? -12 : 0) + (this.upg.team ? 5 : 0) + (this.upg.team2 ? 8 : 0) + 4; // +4 — геймтест Рамиса, Кимимы и Антона Балди
     q = Math.round(clamp(q, 3, 99));
     let mult = (this.upg.market ? 1.3 : 1) * (this.upg.market2 ? 1.6 : 1) * (sp ? sp.mult : 1);
     let name = d.name;
@@ -55690,6 +56145,7 @@ const Game = {
     if (d.special === 'portal3') name = 'Portal 2: Ещё одна 2';
     if (d.special === 'l4d3') name = 'Left 4 Dead 4 Dead';
     if (d.special === 'tf3') name = 'Team Fortress 2: Обновление шляп';
+    if (d.special === 'dota3') name = 'Dota 2: Обновление 7.99';
     const pop = Math.round(Math.pow(q / 50, 1.5) * 1500 * Math.pow(1.8, n) * mult);
     const g = { name, short: name.length > 22 ? name.slice(0, 20) + '…' : name, genre: d.genre, theme: d.theme, q, pop, at: this.time, color: COLORS[n % COLORS.length], special: d.special };
     this.games.push(g); this.market += pop; this.fans += pop * 0.12; World.addShelfGame(g);
@@ -55699,8 +56155,10 @@ const Game = {
       let extra = '';
       if (d.special === 'portal3') extra = ' Студия снова не смогла сосчитать до трёх.';
       if (d.special === 'l4d3') extra = ' Название придумывал тот же человек.';
+      if (d.special === 'dota3') extra = ' Три — это не число, это состояние души.';
+      if (d.special === 'sanya') extra = ' Сериал Leo стал игрой! Фанаты требуют второй сезон.';
       if (d.special === 'tf3') { extra = ' Это просто новые шляпы. Все довольны.'; const free = HATS.find((h) => !this.hats.includes(h.id)); if (free) { this.hats.push(free.id); this.hat = free.id; wearHat(this.player.model, free.id); extra += ` Тебе бесплатно: ${free.name}.`; } }
-      if (d.special === 'artifact2') { const back = Math.round(d.cost * 0.5); this.money -= Math.min(this.money, back); extra = ` Все вернули деньги. Опять. −${money(back)}.`; this.rep = Math.max(0, this.rep - 8); }
+      if (d.special === 'artifact2') { const back = Math.round(d.cost * 0.5); this.money -= Math.min(this.money, back); extra = ` Все вернули деньги. Опять. −${money(back)}. Это фиаско, братан.`; this.rep = Math.max(0, this.rep - 8); }
       if (this.flags.skip3 && !d.special) { extra += ' Тройку пропустили, как обычно.'; this.flags.skip3 = false; }
       UI.release(g, extra);
     };
@@ -55714,33 +56172,38 @@ const Game = {
     if (this.saleCd > 0 || this.fans < 100) return Sfx.play('deny');
     this.saleCd = 200; this.sales++; UI.closeModal(true);
     const gain = Math.round(this.fans * 0.4 + this.market * 0.05), boost = this.market * 0.08;
-    Cut.play(Scenes.sale(), () => { this.money += gain; this.market += boost; Sfx.play('cash'); UI.toast(`Распродажа! Кошельки района принесли ${money(gain)}, о ПАРе узнали ещё ${fmt(boost)} человек.`, 'good', 6); });
+    Cut.play(Scenes.sale(), () => { this.money += gain; this.market += boost; Sfx.play('cash'); UI.toast(`Распродажа! Кошельки района принесли ${money(gain)}, о Steam узнали ещё ${fmt(boost)} человек.`, 'good', 6); });
   },
 
   /* ---------- письма ---------- */
   newMail(kind) {
     const nick = () => R.pick(['xX_Vasya_Xx', 'ProGamer2009', 'Dimon_HL3', 'КотЛеопольд', 'bigboss_kirill', 'Aleksey1337', 'тётя_Люба', 'NoobMaster', 'HeadcrabFan', 'GordonF']);
-    const k = kind || R.pick(['acc', 'acc', 'hl3', 'refund', 'indie', 'scam', 'sale', 'son', 'invest', 'mom', 'bug', 'cake']);
+    const k = kind || R.pick(['acc', 'acc', 'hl3', 'refund', 'indie', 'scam', 'sale', 'son', 'invest', 'mom', 'bug', 'cake', 'todd', 'gta', 'sus', 'sanya', !this.flags.suit ? 'suitHint' : 'cake']);
     const who = nick(); let m;
     switch (k) {
-      case 'acc': m = { from: who, subj: 'ПОМОГИТЕ украли акк!!!', body: `Габен, у меня украли аккаунт в ПАРе! Там 300 игр и шапка за $5000. Варижка аккаунтов пишет мне «лол». Сделай что-нибудь!!!`, opts: [['Позвать маму', () => Cut.play(Scenes.stolen(who), () => { this.rep = Math.min(100, this.rep + 8); this.market += this.market * 0.05; UI.toast('Варижка обезврежен. Рейтинг +8, о защите ПАРа говорят все (+5% аудитории).', 'good', 6); })], ['Сбросить пароль', () => { this.rep += 2; UI.toast('Пароль сброшен. Скучно, но работает. Рейтинг +2.'); }]] }; break;
+      case 'acc': m = { from: who, subj: 'ПОМОГИТЕ украли акк!!!', body: `Габен, у меня украли аккаунт в Steam! Там 300 игр и шапка за $5000. Варижка аккаунтов пишет мне «лол». Сделай что-нибудь!!!`, opts: [['Позвать маму', () => Cut.play(Scenes.stolen(who), () => { this.rep = Math.min(100, this.rep + 8); this.market += this.market * 0.05; UI.toast('Варижка обезврежен. Рейтинг +8, о защите Steam говорят все (+5% аудитории).', 'good', 6); })], ['Сбросить пароль', () => { this.rep += 2; UI.toast('Пароль сброшен. Скучно, но работает. Рейтинг +2.'); }]] }; break;
       case 'hl3': m = { from: who, subj: 'Где Half-Life 3?', body: 'Габен, ну где? Я жду с 2007 года. У меня уже дети ждут. Скоро внуки будут ждать.', opts: [['Ответить: «Valve Time™»', () => { this.market *= 1.03; UI.toast('Интернет обсуждает ответ. +3% аудитории.'); }], ['Отправить фото тапок', () => { this.rep += 1; UI.toast('Фанат в восторге и в недоумении. Рейтинг +1.'); }]] }; break;
       case 'refund': m = { from: who, subj: 'Верните деньги', body: 'Игра плохая, верните $20. Наиграно: 1400 часов.', opts: [['Вернуть $20', () => { this.money -= 20; this.rep += 3; UI.toast('Вернули. Он уже купил на них другую игру. Рейтинг +3.'); }], ['Отказать', () => { this.rep -= 2; UI.toast('Он написал гневный обзор. Рейтинг −2.'); }], ['Подарить шляпу', () => { this.rep += 1; UI.toast('Шляпа решает всё. Рейтинг +1.'); }]] }; break;
-      case 'indie': { const name = `Симулятор ${R.pick(['картошки', 'пылесоса', 'бабушки', 'табуретки', 'очереди', 'гуся'])} ${R.int(9) + 2}`; m = { from: who, subj: 'Можно мою игру в ПАР?', body: `Я сделал «${name}». Делал 3 года, в одиночку, ночами. Можно опубликовать?`, opts: [['Принять (30% нам)', () => { this.market += 60 + this.market * 0.02; this.money += 50 + this.fans * 0.02; UI.toast(`«${name}» в магазине. Неожиданно хит! +деньги и аудитория.`, 'good'); }], ['Отклонить', () => UI.toast('Он ушёл делать «Симулятор отказа».')]] }; break; }
+      case 'indie': { const name = `Симулятор ${R.pick(['картошки', 'пылесоса', 'бабушки', 'табуретки', 'очереди', 'гуся'])} ${R.int(9) + 2}`; m = { from: who, subj: 'Можно мою игру в Steam?', body: `Я сделал «${name}». Делал 3 года, в одиночку, ночами. Можно опубликовать?`, opts: [['Принять (30% нам)', () => { this.market += 60 + this.market * 0.02; this.money += 50 + this.fans * 0.02; UI.toast(`«${name}» в магазине. Неожиданно хит! +деньги и аудитория.`, 'good'); }], ['Отклонить', () => UI.toast('Он ушёл делать «Симулятор отказа».')]] }; break; }
       case 'scam': m = { from: 'Free_Hats_100%', subj: 'бесплатные шляпы', body: 'Дам 1000 шляп за пароль от твоего аккаунта :) честно', opts: [['Забанить', () => { this.rep += 2; this.money += 100; UI.toast('Забанен. Конфискованные шляпы продали за $100. Рейтинг +2.'); }], ['Отправить пароль', () => UI.toast('Габен отправил «********». Мошенник увидел звёздочки и сдался.')]] }; break;
       case 'sale': m = { from: who, subj: 'Когда распродажа?', body: 'Мой кошелёк готов. Ну, почти. Когда распродажа?', opts: [['Прямо сейчас!', () => this.startSale()], ['Скоро™', () => UI.toast('Кошелёк выдохнул.')]] }; break;
-      case 'son': m = { from: who, subj: 'Я назвал сына Габеном', body: 'Жена против, но я назвал сына Габеном. Второго назову Пар.', opts: [['Подарок ($100)', () => { this.money -= 100; this.rep += 5; UI.toast('Маленький Габен получил тапки. Рейтинг +5.', 'good'); }], ['«Круто»', () => { this.rep += 1; }]] }; break;
-      case 'invest': m = { from: 'Инвестор в костюме', subj: 'Продайте ПАР', body: 'Предлагаю $10 миллиардов за ваш ПАР. Сделаем из него приложение с подпиской и рекламой.', opts: [['Нет', () => UI.toast('«ПАР не продаётся», — сказал Габен и закрыл почту.')], ['Нет, но вежливо', () => { this.rep += 2; UI.toast('«ПАР не продаётся. Хорошего дня». Рейтинг +2.'); }]] }; break;
+      case 'son': m = { from: who, subj: 'Я назвал сына Габеном', body: 'Жена против, но я назвал сына Габеном. Второго назову Steam.', opts: [['Подарок ($100)', () => { this.money -= 100; this.rep += 5; UI.toast('Маленький Габен получил тапки. Рейтинг +5.', 'good'); }], ['«Круто»', () => { this.rep += 1; }]] }; break;
+      case 'invest': m = { from: 'Инвестор в костюме', subj: 'Продайте Steam', body: 'Предлагаю $10 миллиардов за ваш Steam. Сделаем из него приложение с подпиской и рекламой.', opts: [['Нет', () => UI.toast('«Steam не продаётся», — сказал Габен и закрыл почту.')], ['Нет, но вежливо', () => { this.rep += 2; UI.toast('«Steam не продаётся. Хорошего дня». Рейтинг +2.'); }]] }; break;
       case 'mom': m = { from: 'Мама', subj: 'Сынок, ты поел?', body: 'Сынок, ты поел? Я на орбите, но всё вижу. Не сиди до ночи за компьютером.', opts: [['Да, мам', () => { this.pizzaCd = 0; UI.toast('Мама прислала пиццу с орбиты. Холодильник снова полон.', 'good'); }], ['Пиццу', () => { this.pizzaCd = 0; UI.toast('«Это не еда», — ответила мама. Но пиццу прислала.'); }]] }; break;
       case 'bug': m = { from: who, subj: 'Баг в игре', body: 'В вашей игре хедкраб застрял в тапке и летает по карте. Почините!', opts: [['Это фича', () => { this.market *= 1.02; this.rep -= 1; UI.toast('Видео с летающим хедкрабом набрало миллион просмотров. +2% аудитории, рейтинг −1.'); }], ['Починить ($200)', () => { this.money -= 200; this.rep += 2; UI.toast('Хедкраб приземлился. Рейтинг +2.'); }]] }; break;
       case 'cake': m = { from: 'Фан-клуб', subj: 'Мы прислали торт', body: 'Торт в форме лома! Не ешьте весь сразу.', opts: [['Съесть весь сразу', () => { this.pizzaT = 30; Sfx.play('eat'); UI.toast('Габен съел торт. Сахарный рывок: игры делаются вдвое быстрее 30 с.', 'good'); }], ['Сохранить на полке', () => { this.rep += 1; }]] }; break;
+      case 'todd': m = { from: 'Тодд', subj: 'Skyrim. Снова.', body: 'Мы выпустили Skyrim для холодильника, калькулятора и умного чайника. Можно и в Steam? Опять?', opts: [['Принять (в 47-й раз)', () => { this.market *= 1.04; UI.toast('Skyrim: Издание для холодильника снова в топе. +4% аудитории.'); }], ['Отказать', () => UI.toast('Тодд выпустил его всё равно. Просто работает.')]] }; break;
+      case 'gta': m = { from: who, subj: 'GTA 6 вышла раньше HL3', body: 'Даже GTA 6 вышла раньше Half-Life 3. Как вам не стыдно?', opts: [['Ответить: «Valve Time™»', () => { this.market *= 1.02; UI.toast('Мем разлетелся по интернету. +2% аудитории.'); }], ['«Мы ждём GTA 7»', () => { this.rep += 1; UI.toast('Фанат признал, что это было смешно. Рейтинг +1.'); }]] }; break;
+      case 'sus': m = { from: 'Подозрительный', subj: 'В подвале кто-то есть 👀', body: 'Ваш подвал выглядит sus. Кто-то там вентилирует… в смысле, ходит. Срочно соберите собрание!', opts: [['Собрать собрание', () => UI.toast(Crew.robots.length ? 'Это был робот-стажёр. Он не предатель. Наверное.' : 'Это была тень от пароварки. Никого не выкинули.')], ['Пропустить голосование', () => UI.toast('Никого не выкинули.')]] }; break;
+      case 'sanya': m = { from: 'Саня', subj: 'Антип опять', body: 'Антип запустил Доту на тостере и говорит, что это теперь сервер Steam. Можно на него пожаловаться?', opts: [['Забанить тостер', () => { this.rep += 1; UI.toast('Тостер забанен. Антип обиделся, но ненадолго.'); }], ['Передать привет Антипу', () => { this.market *= 1.02; UI.toast('Антип рассказал об этом всем. +2% аудитории.'); }]] }; break;
+      case 'suitHint': m = { from: 'Ягодка', subj: 'Про твой костюм', body: 'Твой супер-костюм в шкафу у стены. Я его постирала. И поешь наконец.', opts: [['Спасибо, ягодка', () => UI.toast('Шкаф стоит в доме, слева от компьютера.')]] }; break;
     }
     this.mailN = (this.mailN || 0) + 1; m.id = this.mailN; this.mails.push(m); Sfx.play('mail'); UI.toast(`📧 Новое письмо от ${m.from}: «${m.subj}»`, '', 4);
   },
   answerMail(id, i) { const k = this.mails.findIndex((m) => m.id === id); if (k < 0) return; const m = this.mails[k]; this.mails.splice(k, 1); this.rep = clamp(this.rep, 0, 100); const f = m.opts[i][1]; const cutFirst = m.opts[i][0] === 'Позвать маму' || m.opts[i][0] === 'Прямо сейчас!'; if (cutFirst) UI.closeModal(true); f(); this.rep = clamp(this.rep, 0, 100); if (!cutFirst && UI.modal === 'pc') UI.openPC('mail'); },
   talkFans() {
-    if (this.fans <= 50) return; const lines = ['Габен, где HL3?!', 'Подпиши мой тапок!', 'Я купил 400 игр и не играл ни в одну!', 'Габен, ты лучший! Но где тройка?', 'А можно распродажу каждый день?', 'Я видел, как твоя мама бросила пульку!', 'Мой аккаунт старше моего кота!', 'Сделай игру про коз!'];
-    const ans = ['Скоро™.', 'Конечно, давай тапок.', 'Это нормально. Мы все так.', 'Мы не умеем считать до трёх.', 'Распродажа — это состояние души.', 'Мама у меня такая.', 'Береги его.', 'Записал.'];
+    if (this.fans <= 50) return; const lines = ['Ягодка, где мой супер-костюм?! Ой, это не мне.', 'Это больше 9000!', 'Я фанат «Сани и Антипа» с первой серии!', 'GTA 6 вышла, а HL3 нет!', 'Габен, где HL3?!', 'Подпиши мой тапок!', 'Я купил 400 игр и не играл ни в одну!', 'Габен, ты лучший! Но где тройка?', 'А можно распродажу каждый день?', 'Я видел, как твоя мама бросила пульку!', 'Мой аккаунт старше моего кота!', 'Сделай игру про коз!'];
+    const ans = ['Костюм в шкафу. Мне ягодка сказала.', 'Что, девять тысяч?!', 'Я тоже! Особенно серию с чайником.', 'Мы не торопимся. Мы Valve Time.', 'Скоро™.', 'Конечно, давай тапок.', 'Это нормально. Мы все так.', 'Мы не умеем считать до трёх.', 'Распродажа — это состояние души.', 'Мама у меня такая.', 'Береги его.', 'Записал.'];
     const i = R.int(lines.length); this.player.model.talk = 2; Sfx.play('voice'); UI.sub('Фанат', lines[i], 2.5); setTimeout(() => { if (this.state === 'play') UI.sub('Габен', ans[i], 2.5); }, 2500);
   },
   paperMail() { if (this.paperT > this.time) return UI.toast('Пусто. Почтальон придёт позже.'); this.paperT = this.time + 120; const r = R.int(3); if (r === 0) { this.money += 75; UI.toast('Купон «−50% на тапки». Сдал в макулатуру: +$75.'); } else if (r === 1) UI.toast('Счёт за свет. Сервера жрут много. Хорошо, что оплачивает мама с орбиты.'); else { this.rep += 1; UI.toast('Рисунок от ребёнка: круглый человек в очках и тапках. Рейтинг +1.', 'good'); } },
@@ -55748,15 +56211,17 @@ const Game = {
   /* ---------- сохранение ---------- */
   save() {
     if (this.state !== 'play' && this.state !== 'cut') return;
-    const d = { money: this.money, fans: this.fans, market: this.market, rep: this.rep, time: this.time, games: this.games, stock: this.stock, upg: this.upg, hats: this.hats, hat: this.hat, lvl: World.basementLevel, servers: Object.values(this.servers).map((s) => [s.c, s.r, s.tier]), flags: this.flags, quest: this.quest, firstAcc: this.firstAcc, sales: this.sales, won: this.won, bought: this.bought, dev: this.dev };
+    const d = { money: this.money, fans: this.fans, market: this.market, rep: this.rep, time: this.time, games: this.games, pile: this.pile, inv: this.inv, items: this.items, upg: this.upg, hats: this.hats, hat: this.hat, lvl: World.basementLevel, servers: Object.values(this.servers).map((s) => [s.c, s.r, s.tier]), flags: this.flags, quest: this.quest, firstAcc: this.firstAcc, sales: this.sales, won: this.won, bought: this.bought, dev: this.dev, suitOn: this.suitOn, tvEp: this.tvEp };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) { /* */ }
   },
   hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } },
   load() {
     let d; try { d = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return false; } if (!d) return false;
-    Object.assign(this, { money: d.money, fans: d.fans, market: d.market, rep: d.rep, time: d.time, games: d.games || [], stock: d.stock, upg: d.upg || {}, hats: d.hats || [], hat: d.hat, flags: d.flags || {}, quest: d.quest, firstAcc: d.firstAcc, sales: d.sales || 0, won: d.won, bought: d.bought || 0, dev: d.dev || null });
-    if (d.lvl) World.buildBasement(d.lvl);
-    for (const [c, r, t] of d.servers || []) { this.stock[t]++; this.install(c, r, t, true); }
+    Object.assign(this, { money: d.money, fans: d.fans, market: d.market, rep: d.rep, time: d.time, games: d.games || [], pile: d.pile || [], inv: d.inv || [], items: d.items || {}, upg: d.upg || {}, hats: d.hats || [], hat: d.hat, flags: d.flags || {}, quest: d.quest, firstAcc: d.firstAcc, sales: d.sales || 0, won: d.won, bought: d.bought || 0, dev: d.dev || null, suitOn: !!d.suitOn, tvEp: d.tvEp || 0 });
+    setSuit(this.player.model, this.suitOn); World.drawTV(this.tvEp % 5);
+    if (d.stock) d.stock.forEach((n, t) => { for (let i = 0; i < n; i++) this.pile.push(t); }); // старые сохранения: склад → коробки у двери
+    World.buildBasement(d.lvl || 0); Crew.sync(); World.drawPile(this.pile); this.refreshCarry();
+    for (const [c, r, t] of d.servers || []) this.install(c, r, t, true, true);
     for (const s of Object.values(this.servers)) s.mesh.g.position.y = 0;
     this.games.forEach((g) => World.addShelfGame(g)); wearHat(this.player.model, this.hat);
     return true;
@@ -55768,7 +56233,7 @@ const Game = {
 <script>
 'use strict';
 /* =========================================================
-   Интерфейс: HUD, компьютер «ПАР» (сервера, улучшения, игры, почта, шляпы, распродажа),
+   Интерфейс: HUD, компьютер «Steam» (сервера, улучшения, игры, почта, шляпы, распродажа),
    всплывашки, субтитры, затемнения, титульный экран.
    ========================================================= */
 const AREA_NAME = { house: 'Дом', basement: 'Подвал', street: 'Улица' };
@@ -55798,31 +56263,34 @@ const UI = {
   },
   help(inGame) {
     const html = `<h2>Как играть</h2>
-      <p>Ты — <b>Габен</b>. У тебя есть дом, компьютер с магазином игр «ПАР» и подвал под сервера. Цель — накопить на <b>яхту за $5 млн</b>.</p>
-      <ul><li><b>Фанаты</b> приходят, когда выходят игры. Каждый фанат онлайн приносит деньги, но только если ему хватило <b>места на серверах</b>. Фанатов больше мест — ПАР лагает, рейтинг падает.</li>
-      <li><b>Сервера</b> покупаются на компьютере и ставятся руками в подвале: подойди к жёлтому квадрату и нажми E. Зависший сервер дымит — пни его тапком (E).</li>
+      <p>Ты — <b>Габен</b>. У тебя есть дом, компьютер с магазином игр «Steam» и подвал под сервера. Цель — накопить на <b>яхту за $5 млн</b>.</p>
+      <ul><li><b>Фанаты</b> приходят, когда выходят игры. Каждый фанат онлайн приносит деньги, но только если ему хватило <b>места на серверах</b>. Фанатов больше мест — Steam лагает, рейтинг падает.</li>
+      <li><b>Сервера</b> покупаются на компьютере. Курьер оставляет коробку у входной двери: подойди и нажми E — Габен возьмёт коробки в руки (3 штуки, с рюкзаком 6). Неси в подвал, подойди к жёлтому квадрату и нажми E. Клавиши 1–6 выбирают, какую коробку ставить. Зависший сервер дымит — пни его тапком (E) или купи робота-стажёра.</li>
+      <li><b>Сотрудники:</b> программисты сидят за столами в доме и печатают, пока идёт разработка. Роботы в подвале сами чинят сервера.</li>
+      <li><b>Дом</b>: в шкафу — супер-костюм (если найдёшь), по телевизору идёт «Саня и Антип», на стене висит монтировка. На диване с геймпадами сидят геймтестеры Рамис, Кимима и Антон Балди: тестируют игры, пока их делают, и каждая игра получает +4 к оценке. На улице на лавочке сидит Ждун. Иногда где-то появляется человек в костюме с чемоданом.</li>
+      <li><b>Вкладка «Подвал»</b>: Steam-кола, груша с лицом варижки, кофемашина, аквариум с хедкрабом, диско-шар.</li>
       <li><b>Игры</b> создаются на компьютере: жанр + тема. Удачные пары (шутер про ломы, головоломка про порталы, симулятор козы…) получают отзывы получше. После нескольких игр открываются легендарные продолжения.</li>
       <li><b>Почта</b>: фанаты пишут с просьбами. Если украли аккаунт — можно позвать маму.</li>
       <li><b>Пицца</b> в холодильнике ускоряет разработку. <b>Шляпы</b> приносят деньги. <b>Распродажа</b> раз в несколько минут.</li></ul>
-      <p class="muted small">WASD — ходить · Shift — бег · мышь (клик по экрану) или зажатая ЛКМ — камера · колесо — ближе/дальше · Q/R — повернуть камеру · E — действие · Tab — компьютер (в доме) · Esc — пауза/пропустить катсцену · клик/пробел — следующая реплика · M — звук</p>`;
+      <p class="muted small">WASD — ходить · Shift — бег · мышь (клик по экрану) или зажатая ЛКМ — камера · колесо — ближе/дальше · Q/R — повернуть камеру · E — действие · 1–6 — выбрать коробку · Tab — компьютер (в доме) · Esc — пауза/пропустить катсцену · клик/пробел — следующая реплика · M — звук</p>`;
     this.open(inGame ? 'pause' : 'help', html + `<div class="btns"><button onclick="${inGame ? 'UI.closeModal();UI.escape()' : 'UI.closeModal()'}">Понятно</button></div>`);
   },
-  credits() { this.open('help', `<h2>Титры</h2><p>«Симулятор Габена: Пар в подвале» — шуточная игра-пародия, придумана Leo, сделана с Claude.</p><p class="muted small">Все персонажи и названия использованы в шутку. Мама Габена — Звезда Смерти — тоже шутка. Half-Life 3 по-прежнему не вышла. Three.js (MIT).</p><div class="btns"><button onclick="UI.closeModal()">Закрыть</button></div>`); },
+  credits() { this.open('help', `<h2>Титры</h2><p>«Симулятор Габена: Steam в подвале» — шуточная игра-пародия, придумана Leo, сделана с Claude.</p><p>Сериал «Саня и Антип» — автор Leo (придумал, когда ему было 9).</p><p><b>Геймтестеры:</b> Рамис, Кимима и Антон Балди. Они тестировали игру — они молодцы!</p><p class="muted small">Все персонажи, названия и мемы («Ягодка, где мой супер-костюм?», Ждун, «больше 9000», STONKS, Press F, Skyrim на холодильнике) использованы в шутку. Мама Габена — Звезда Смерти — тоже шутка. Half-Life 3 по-прежнему не вышла. Three.js (MIT).</p><div class="btns"><button onclick="UI.closeModal()">Закрыть</button></div>`); },
 
   /* ---------- компьютер ---------- */
   openPC(tab) { if (tab) this.tab = tab; Sfx.play('click'); this.open('pc', this.pcHTML()); this.live(); },
   setTab(t) { this.tab = t; this.openPC(); },
   pcHTML() {
-    const G = Game, tabs = [['servers', 'Сервера'], ['upg', 'Улучшения'], ['dev', 'Создать игру'], ['mail', `Почта${G.mails.length ? ' <i>' + G.mails.length + '</i>' : ''}`], ['hats', 'Шляпы'], ['sale', 'Распродажа']];
+    const G = Game, tabs = [['servers', 'Сервера'], ['upg', 'Улучшения'], ['dev', 'Создать игру'], ['mail', `Почта${G.mails.length ? ' <i>' + G.mails.length + '</i>' : ''}`], ['base', 'Подвал'], ['hats', 'Шляпы'], ['sale', 'Распродажа']];
     let body = '';
     if (this.tab === 'servers') {
-      const free = G.slotsTotal() - Object.keys(G.servers).length, inStock = G.stock.reduce((a, b) => a + b, 0);
-      body = `<p class="muted">Мест в подвале: ${free} свободно из ${G.slotsTotal()}. Купленное ждёт на складе у лестницы${inStock ? ` (сейчас там ${inStock})` : ''}.</p><div class="cards">` +
-        TIERS.map((t, i) => `<div class="card"><b>${t.name}</b><span class="muted small">${t.desc}</span><span>+${fmt(t.cap)} мест · <span class="small muted">на складе ${G.stock[i]}</span></span><button data-price="${t.price}" onclick="Game.buyServer(${i});UI.openPC()">Купить ${money(t.price)}</button></div>`).join('') + '</div>';
+      const free = G.slotsTotal() - Object.keys(G.servers).length, cnt = (a, i) => a.filter((t) => t === i).length;
+      body = `<p class="muted">Мест в подвале: ${free} свободно из ${G.slotsTotal()}. Купленный сервер курьер оставляет коробкой у входной двери: забери её и отнеси в подвал. У двери: ${G.pile.length}, в руках: ${G.inv.length}/${G.invCap()}.</p><div class="cards">` +
+        TIERS.map((t, i) => `<div class="card"><b>${t.name}</b><span class="muted small">${t.desc}</span><span>+${fmt(t.cap)} мест · <span class="small muted">у двери ${cnt(G.pile, i)} · в руках ${cnt(G.inv, i)}</span></span><button data-price="${t.price}" onclick="Game.buyServer(${i});UI.openPC()">Купить ${money(t.price)}</button></div>`).join('') + '</div>';
     } else if (this.tab === 'upg') {
       const nx = BASEMENT_LEVELS[World.basementLevel + 1];
       body = '<div class="cards">' + (nx ? `<div class="card"><b>Раскопать подвал</b><span class="muted small">Лопата, соседи и немного удачи. Мест станет ${nx.cols * nx.rows}.</span><button data-price="${nx.price}" onclick="Game.buyUpgrade('dig');UI.openPC()">Копать ${money(nx.price)}</button></div>` : '') +
-        UPGRADES.map((u) => `<div class="card ${G.upg[u.id] ? 'owned' : ''}"><b>${u.name}</b><span class="muted small">${u.desc}</span>${G.upg[u.id] ? '<span class="good">✓ Куплено</span>' : `<button data-price="${u.price}" onclick="Game.buyUpgrade('${u.id}');UI.openPC()">${money(u.price)}</button>`}</div>`).join('') +
+        UPGRADES.map((u) => `<div class="card ${G.upg[u.id] ? 'owned' : ''} ${u.need && !G.upg[u.need] ? 'locked' : ''}"><b>${u.name}</b><span class="muted small">${u.desc}</span>${G.upg[u.id] ? '<span class="good">✓ Куплено</span>' : u.need && !G.upg[u.need] ? '<span class="muted small">Сначала купи предыдущее</span>' : `<button data-price="${u.price}" onclick="Game.buyUpgrade('${u.id}');UI.openPC()">${money(u.price)}</button>`}</div>`).join('') +
         `<div class="card yacht"><b>🛥 Яхта</b><span class="muted small">Главная мечта Габена. Купишь — конец игры (можно играть дальше).</span><button data-price="${YACHT_PRICE}" onclick="Game.buyUpgrade('yacht')">${money(YACHT_PRICE)}</button></div></div>`;
     } else if (this.tab === 'dev') {
       if (G.dev) {
@@ -55835,20 +56303,22 @@ const UI = {
           <div class="pick"><b>Тема</b>${THEMES.map((x) => `<button class="chip ${x === this.sel.theme ? 'on' : ''}" onclick="UI.sel.theme='${x}';UI.openPC()">${x}</button>`).join('')}</div>
           <p>Название: <b>«${this.sel.theme}: ${this.sel.genre}»</b> · ${hint}</p>
           <div class="btns"><button data-price="${cost}" onclick="Game.startGame(UI.sel.genre, UI.sel.theme)">Начать разработку ${money(cost)}</button></div>`;
-        const sp = SPECIAL.filter((s) => !G.flags[s.id] && (s.id === 'hl3real' ? G.flags.hl3 : n >= s.need));
-        const locked = SPECIAL.filter((s) => !G.flags[s.id] && s.id !== 'hl3real' && n < s.need);
-        if (sp.length || locked.length) body += `<h3>Легендарные продолжения</h3><div class="cards">` + sp.map((s) => `<div class="card legend"><b>${s.name}</b><span class="muted small">${s.desc}</span><button data-price="${cost * 2}" onclick="Game.startGame(null, null, '${s.id}')">Делать ${money(cost * 2)}</button></div>`).join('') + locked.map((s) => `<div class="card locked"><b>${s.name}</b><span class="muted small">Откроется после ${s.need} игр</span></div>`).join('') + '</div>';
+        const sp = SPECIAL.filter((s) => !G.flags[s.id] && (s.id === 'hl3real' ? G.flags.hl3 : n >= s.need && (!s.req || G.flags[s.req])));
+        const locked = SPECIAL.filter((s) => !G.flags[s.id] && s.id !== 'hl3real' && (n < s.need || (s.req && !G.flags[s.req])));
+        if (sp.length || locked.length) body += `<h3>Легендарные продолжения</h3><div class="cards">` + sp.map((s) => `<div class="card legend"><b>${s.name}</b><span class="muted small">${s.desc}</span><button data-price="${cost * 2}" onclick="Game.startGame(null, null, '${s.id}')">Делать ${money(cost * 2)}</button></div>`).join('') + locked.map((s) => `<div class="card locked"><b>${s.name}</b><span class="muted small">${s.req && !G.flags[s.req] ? 'Посмотри сериал по телевизору в доме' + (n < s.need ? ` и сделай ${s.need} игры` : '') : `Откроется после ${s.need} игр`}</span></div>`).join('') + '</div>';
       }
       if (G.games.length) body += `<h3>Твои игры</h3><div class="glist">${G.games.slice().reverse().slice(0, 8).map((g) => `<div><b>${g.name}</b> <span class="muted small">${g.q}/100 · ${REVIEW(g.q)} · ${fmt(g.pop)} фанатов</span></div>`).join('')}</div>`;
     } else if (this.tab === 'mail') {
       body = G.mails.length ? G.mails.map((m) => `<div class="mail"><div><b>${m.from}</b> · <span>${m.subj}</span></div><p>${m.body}</p><div class="btns">${m.opts.map((o, i) => `<button class="${i ? 'ghost' : ''}" onclick="Game.answerMail(${m.id}, ${i})">${o[0]}</button>`).join('')}</div></div>`).join('') : '<p class="muted">Писем нет. Подозрительно тихо. Наверное, все играют.</p>';
+    } else if (this.tab === 'base') {
+      body = `<p class="muted">Вещи для подвала. Встают у лестницы, к ним можно подойти и нажать E.</p><div class="cards">` + BASE_ITEMS.map((it) => `<div class="card ${G.items[it.id] ? 'owned' : ''}"><b>${it.name}</b><span class="muted small">${it.desc}</span>${G.items[it.id] ? '<span class="good">✓ Стоит в подвале</span>' : `<button data-price="${it.price}" onclick="Game.buyItem('${it.id}');UI.openPC()">${money(it.price)}</button>`}</div>`).join('') + '</div>';
     } else if (this.tab === 'hats') {
       body = `<p class="muted">Шляпы — главный двигатель экономики. Каждая купленная увеличивает доход с фанатов. Сейчас ×${G.hatMult().toFixed(2).replace('.', ',')}</p><div class="cards">` +
         HATS.map((h, i) => { const own = G.hats.includes(h.id); return `<div class="card ${own ? 'owned' : ''}"><b>${h.name}</b><span class="muted small">+${[5, 10, 15, 25, 50][i]}% дохода</span>${own ? `<button class="ghost" onclick="Game.buyHat('${h.id}');UI.openPC()">${G.hat === h.id ? 'Снять' : 'Надеть'}</button>` : `<button data-price="${h.price}" onclick="Game.buyHat('${h.id}');UI.openPC()">${money(h.price)}</button>`}</div>`; }).join('') + '</div>';
     } else if (this.tab === 'sale') {
-      body = `<div class="salebox"><p>Большая красная кнопка. Фанаты тратят деньги, о ПАРе узнают новые люди.</p><p class="muted small">Ожидаемо: ~${money(G.fans * 0.4 + G.market * 0.05)}. Распродаж проведено: ${G.sales}.</p><button class="red" id="saleBtn" onclick="Game.startSale()">РАСПРОДАЖА</button><p class="muted small" id="saleCd"></p></div>`;
+      body = `<div class="salebox"><p>Большая красная кнопка. Фанаты тратят деньги, о Steam узнают новые люди.</p><p class="muted small">Ожидаемо: ~${money(G.fans * 0.4 + G.market * 0.05)}. Распродаж проведено: ${G.sales}.</p><button class="red" id="saleBtn" onclick="Game.startSale()">РАСПРОДАЖА</button><p class="muted small" id="saleCd"></p></div>`;
     }
-    return `<div class="pchead"><b class="logo">ПАР</b><span id="pcMoney"></span><span id="pcFans" class="muted"></span><button class="ghost x" onclick="UI.closeModal()">✕</button></div>
+    return `<div class="pchead"><b class="logo">STEAM</b><span id="pcMoney"></span><span id="pcFans" class="muted"></span><button class="ghost x" onclick="UI.closeModal()">✕</button></div>
       <div class="tabs">${tabs.map(([k, n]) => `<button class="tab ${this.tab === k ? 'on' : ''}" onclick="UI.setTab('${k}')">${n}</button>`).join('')}</div><div class="pcbody">${body}</div>`;
   },
   // обновляет цифры в открытом компьютере, не перестраивая кнопки (иначе клики теряются)
@@ -55864,11 +56334,11 @@ const UI = {
   gamesList() { this.dialog('Полка с играми', Game.games.length ? Game.games.map((g) => `<p><b>${g.name}</b> <span class="muted small">— ${g.q}/100, ${REVIEW(g.q)}</span></p>`).join('') : '<p class="muted">Пока пусто. Сделай первую игру на компьютере.</p>'); },
   release(g, extra) {
     const cls = g.q >= 60 ? 'good' : g.q >= 40 ? '' : 'bad';
-    this.open('dlg', `<p class="kicker">РЕЛИЗ В ПАРЕ</p><h2>«${g.name}»</h2><p class="score ${cls}">${g.q}<small>/100</small></p><p class="${cls}">Отзывы: ${REVIEW(g.q)}</p><p>Игра привлечёт около <b>${fmt(g.pop)}</b> новых фанатов.${extra}</p><p class="muted small">Проверь сервера: хватит ли всем места?</p><div class="btns"><button onclick="UI.closeModal()">Отлично</button></div>`);
+    this.open('dlg', `<p class="kicker">РЕЛИЗ В STEAM</p><h2>«${g.name}»</h2><p class="score ${cls}">${g.q}<small>/100</small></p><p class="${cls}">Отзывы: ${REVIEW(g.q)}</p><p>Игра привлечёт около <b>${fmt(g.pop)}</b> новых фанатов.${extra}</p><p class="good small">✓ Протестировано: Рамис, Кимима и Антон Балди — молодцы!</p><p class="muted small">Проверь сервера: хватит ли всем места?</p><div class="btns"><button onclick="UI.closeModal()">Отлично</button></div>`);
   },
   victory() {
     const G = Game; Sfx.play('win');
-    this.open('dlg', `<p class="kicker">ПОБЕДА</p><h2>Габен на яхте</h2><p>Время: ${Math.floor(G.time / 60)} мин · игр: ${G.games.length} · фанатов: ${fmt(G.fans)} · распродаж: ${G.sales} · шляп: ${G.hats.length}</p><p class="muted">Half-Life 3 так и не вышла. Но ты пытался${G.flags.hl3real ? ' (целых 99%)' : ''}.</p><div class="btns"><button onclick="UI.closeModal()">Играть дальше</button><button class="ghost" onclick="location.reload()">В меню</button></div>`);
+    this.open('dlg', `<p class="kicker">ПОБЕДА</p><h2>Габен на яхте</h2><p>Время: ${Math.floor(G.time / 60)} мин · игр: ${G.games.length} · фанатов: ${fmt(G.fans)} · распродаж: ${G.sales} · шляп: ${G.hats.length}</p><p class="muted">Half-Life 3 так и не вышла. Но ты пытался${G.flags.hl3real ? ' (целых 99%)' : ''}.</p><p class="small">Спасибо геймтестерам — Рамису, Кимиме и Антону Балди. Они молодцы!</p><div class="btns"><button onclick="UI.closeModal()">Играть дальше</button><button class="ghost" onclick="location.reload()">В меню</button></div>`);
   },
 
   /* ---------- HUD ---------- */
@@ -55889,15 +56359,18 @@ const UI = {
     $('hMoney').textContent = money(G.money); $('hInc').textContent = '+' + money(G.income()) + '/с';
     $('hFans').textContent = fmt(G.fans); $('hCap').textContent = fmt(cap);
     const lb = $('hLoad'); lb.style.width = Math.min(100, load * 100) + '%'; lb.className = load > 1 ? 'over' : load > 0.85 ? 'warn' : '';
-    $('hLoadT').textContent = !cap ? 'НЕТ СЕРВЕРОВ: ПАР не работает' : load > 1 ? `ПЕРЕГРУЗ ${Math.round(load * 100)}%` : `нагрузка ${Math.round(load * 100)}%`;
+    $('hLoadT').textContent = !cap ? 'НЕТ СЕРВЕРОВ: Steam не работает' : load > 1 ? `ПЕРЕГРУЗ ${Math.round(load * 100)}%` : `нагрузка ${Math.round(load * 100)}%`;
     $('hRep').textContent = '★ ' + Math.round(G.rep);
     $('hArea').textContent = AREA_NAME[G.area] || '';
     const mails = G.mails.length; $('hMail').hidden = !mails; $('hMail').textContent = '📧 ' + mails;
-    const st = G.stock.map((n, i) => n ? `${TIERS[i].name} ×${n}` : '').filter(Boolean).join(' · ');
-    $('hStock').hidden = !st; $('hStock').textContent = 'На складе: ' + st;
+    $('hStock').hidden = !G.pile.length; $('hStock').textContent = `📦 У входной двери коробок: ${G.pile.length}`;
+    const inv = $('inv'), sig = G.inv.join(',') + '|' + G.invSel + '|' + G.invCap();
+    if (inv.dataset.sig !== sig) { inv.dataset.sig = sig; inv.hidden = !G.inv.length; inv.innerHTML = Array.from({ length: G.invCap() }, (_, i) => { const t = G.inv[i]; return t === undefined ? '<div class="islot empty"></div>' : `<div class="islot ${i === G.invSel ? 'on' : ''}" style="--c:#${new THREE.Color(TIERS[t].color).getHexString()}"><small>${i + 1}</small><b>📦</b><span>${TIERS[t].name}</span></div>`; }).join('') + `<p>В руках ${G.inv.length}/${G.invCap()} · 1–${G.invCap()} — выбрать</p>`; }
+    const buffs = [G.pizzaT > 0 ? `🍕 ${Math.ceil(G.pizzaT)} с` : '', G.coffeeT > 0 ? `☕ ${Math.ceil(G.coffeeT)} с` : '', G.colaT > 0 ? `🥤 ${Math.ceil(G.colaT)} с` : ''].filter(Boolean).join(' · ');
+    $('hBuff').hidden = !buffs; $('hBuff').textContent = buffs;
     const froz = Object.values(G.servers).filter((s) => s.frozen).length; $('hFroz').hidden = !froz; $('hFroz').textContent = `🔥 Зависло серверов: ${froz}`;
     if (G.dev) { $('hDev').hidden = false; $('hDevN').textContent = (G.pizzaT > 0 ? '🍕 ' : '') + G.dev.name; $('hDevP').style.width = (G.dev.p / G.dev.time * 100) + '%'; } else $('hDev').hidden = true;
-    const goals = ['Спустись в подвал и поставь сервер', 'Купи ещё сервер на компьютере', 'Создай первую игру на компьютере', 'Дождись релиза игры'];
+    const goals = [G.inv.length ? 'Отнеси коробку в подвал и поставь сервер на жёлтый квадрат' : 'Возьми коробку с сервером у входной двери', 'Купи ещё сервер на компьютере', 'Создай первую игру на компьютере', 'Дождись релиза игры'];
     $('hGoal').innerHTML = G.quest < 4 ? `<b>Задача:</b> ${goals[G.quest]}` : `<b>Цель:</b> яхта ${money(YACHT_PRICE)}<div class="pbar"><i style="width:${Math.min(100, G.money / YACHT_PRICE * 100)}%"></i></div>`;
     const it = (G.state === 'play' && !this.modal) ? G.nearInter() : null;
     $('prompt').textContent = it ? it.text() : (!document.pointerLockElement && G.state === 'play' && !this.modal ? 'Кликни по экрану или зажми ЛКМ, чтобы крутить камеру' : '');
